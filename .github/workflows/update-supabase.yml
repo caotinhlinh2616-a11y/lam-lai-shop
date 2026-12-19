@@ -1,0 +1,36 @@
+name: Update ShopQPhan Supabase config
+on:
+  push:
+    paths:
+      - ".github/workflows/update-supabase.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Update Supabase configuration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          s = p.read_text(encoding="utf-8")
+          old_url = "const SHOPQPHAN_SUPABASE_URL='https://rnrsfouspagqdlsbxwfd.supabase.co';"
+          old_key = "const SHOPQPHAN_SUPABASE_ANON_KEY='sb_publishable_zc1zEXLd6HuvE8ubrVOvag_dk4n99gr';"
+          new_url = "const SHOPQPHAN_SUPABASE_URL='https://tkvtzfsyagylatvmmqwt.supabase.co';"
+          new_key = "const SHOPQPHAN_SUPABASE_ANON_KEY='sb_publishable_2LTzmn9PvtWE46DsD9-EDA_q-JvMUon';"
+          if s.count(old_url) != 1 or s.count(old_key) != 1:
+              raise SystemExit("Expected old Supabase settings exactly once; no changes made.")
+          p.write_text(s.replace(old_url, new_url).replace(old_key, new_key), encoding="utf-8")
+          PY
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Connect website to ShopQPhan-New Supabase"
+          git push
