@@ -66,3 +66,29 @@
       '<p class="small">Chưa có tài khoản? <a onclick="registerBox()">Đăng ký</a></p>');
   };
 })();
+/* Deposit QR safety fix: always use the QR URL returned by the backend. */
+window.sendTopup=async function(){
+  const amount=Number(document.getElementById('ta')?.value||0), u=me(), result=document.getElementById('qphanTopupResult');
+  if(!u)return loginBox();
+  if(!Number.isSafeInteger(amount)||amount<1000)return toast('Số tiền tối thiểu 1.000đ.');
+  try{
+    const session=await qphanSession();
+    if(!session)return toast('Phiên đăng nhập hết hạn. Hãy đăng nhập lại.');
+    if(result)result.innerHTML='<p class="small">Đang tạo yêu cầu nạp…</p>';
+    const response=await fetch(QPHAN_BACKEND_URL+'/deposit',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({amount})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.success===false)throw new Error(data.message||data.error||('Máy chủ trả về HTTP '+response.status));
+    const order=data.order||data.deposit||data.data||data;
+    const code=order.transfer_code||order.transferCode||data.transfer_code||data.transferCode||order.code||data.code;
+    const finalAmount=Number(order.amount||data.amount||amount);
+    const qr=data.qr_url||order.qr_url;
+    if(!code)throw new Error('Máy chủ chưa trả mã chuyển khoản. Không chuyển tiền; vui lòng kiểm tra API /deposit.');
+    if(!qr)throw new Error('Backend chưa trả URL QR. Không chuyển tiền; vui lòng kiểm tra cấu hình tài khoản nhận trên Render.');
+    window.qphanLastTransferCode=String(code);
+    if(result)result.innerHTML=`<div class="notice success"><b>Đã tạo yêu cầu nạp tiền</b><p>Số tiền: <b>${cash(finalAmount)}</b></p><p>Nội dung chuyển khoản: <b>${esc(code)}</b></p><img src="${esc(qr)}" alt="QR chuyển khoản" style="display:block;width:min(100%,300px);margin:12px auto;border-radius:10px;background:#fff"><p class="small">Chuyển khoản đúng số tiền và nội dung trên. Ví chỉ được cộng sau khi SePay xác nhận.</p><button class="btn soft" onclick="qphanCopyTransferCode()">Sao chép nội dung</button></div>`;
+    db.topups.push({id:order.id||Date.now(),userId:u.id,amount:finalAmount,code,status:'pending',date:new Date().toLocaleString('vi-VN'),serverOrder:true});save();
+  }catch(e){
+    if(result)result.innerHTML=`<div class="notice">${esc(e.message||'Không thể tạo yêu cầu nạp.')}</div>`;
+    else toast(e.message||'Không thể tạo yêu cầu nạp.');
+  }
+};
