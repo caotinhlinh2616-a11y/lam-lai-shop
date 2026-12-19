@@ -13,21 +13,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Attach auth form patch
+      - name: Load auth form patch after all page scripts
         run: |
           python - <<'PY'
           from pathlib import Path
           p = Path('index.html')
           s = p.read_text(encoding='utf-8')
           tag = '<script src="./shopqphan-auth-form-fix.js"></script>'
-          if tag not in s:
-              marker = '</body>'
-              if marker not in s:
-                  marker = '</html>'
-              if marker not in s:
-                  raise SystemExit('Cannot find document closing tag')
-              s = s.replace(marker, tag + '\\n' + marker, 1)
-              p.write_text(s, encoding='utf-8')
+          s = s.replace(tag, '')
+          s = s.rstrip() + '\\n' + tag + '\\n'
+          p.write_text(s, encoding='utf-8')
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
