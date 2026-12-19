@@ -19,7 +19,7 @@ const authClient = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_P
 
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(cors({ origin: (process.env.CORS_ORIGINS || '*').split(',').map(x => x.trim()), allowedHeaders: ['Content-Type', 'Authorization'] }));
+app.use(cors({ origin: process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',').map(x => x.trim()) : true, allowedHeaders: ['Content-Type', 'Authorization'] }));
 app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
 
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -117,7 +117,7 @@ app.post('/deposit', requireUser, json, asyncRoute(async (req, res) => {
 
 app.post('/webhooks/sepay', express.raw({ type: 'application/json', limit: '256kb' }), asyncRoute(async (req, res) => {
   const secret = process.env.SEPAY_WEBHOOK_SECRET;
-  if (!secret) return res.status(503).json({ success: false, message: 'Webhook chưa được cấu hình.' });
+  if (!secret || !process.env.SEPAY_ACCOUNT_NUMBER) return res.status(503).json({ success: false, message: 'Webhook hoặc tài khoản nhận chưa được cấu hình.' });
   const signature = String(req.headers['x-sepay-signature'] || '');
   const timestamp = String(req.headers['x-sepay-timestamp'] || '');
   const seconds = Number(timestamp);
@@ -156,6 +156,76 @@ app.post('/webhooks/sepay', express.raw({ type: 'application/json', limit: '256k
     throw error;
   }
   res.json({ success: true, result: data });
+}));
+
+
+app.post('/purchase', requireUser, json, asyncRoute(async (req, res) => {
+  const productId = String(req.body?.product_id || '');
+  if (!/^[0-9a-f-]{36}$/i.test(productId)) return res.status(400).json({ success: false, message: 'Mã sản phẩm không hợp lệ.' });
+  const { data, error } = await supabase.rpc('purchase_product', {
+    p_user_id: req.user.id,
+    p_product_id: productId
+  });
+  if (error) {
+    const message = String(error.message || '');
+    if (message.includes('Insufficient wallet balance')) return res.status(409).json({ success: false, message: 'Số dư ví không đủ.' });
+    if (message.includes('Product unavailable') || message.includes('Product out of stock')) return res.status(409).json({ success: false, message: 'Sản phẩm đã hết hoặc không còn bán.' });
+    throw error;
+  }
+  res.json({ success: true, order: data });
+}));
+
+app.get('/admin/products', requireUser, requireAdmin, asyncRoute(async (_req, res) => {
+  const { data, error } = await supabase.from('products').select('id,name,description,price,active,created_at').order('created_at', { ascending: false });
+  if (error) throw error;
+  const products = await Promise.all((data || []).map(async product => {
+    const { count, error: countError } = await supabase.from('product_secrets').select('id', { count: 'exact', head: true }).eq('product_id', product.id).eq('status', 'available');
+    if (countError) throw countError;
+    return { ...product, available_accounts: count || 0 };
+  }));
+  res.json({ success: true, products });
+}));
+
+app.post('/admin/products', requireUser, requireAdmin, json, asyncRoute(async (req, res) => {
+  const name = String(req.body?.name || '').trim();
+  const price = Number(req.body?.price);
+  const description = String(req.body?.description || '');
+  if (!name || !Number.isSafeInteger(price) || price < 0) return res.status(400).json({ success: false, message: 'Tên hoặc giá sản phẩm không hợp lệ.' });
+  const { data, error } = await supabase.from('products').insert({ name, price, description, active: true }).select().single();
+  if (error) throw error;
+  res.status(201).json({ success: true, product: data });
+}));
+
+app.patch('/admin/products/:id', requireUser, requireAdmin, json, asyncRoute(async (req, res) => {
+  const patch = {};
+  if (typeof req.body?.name === 'string') patch.name = req.body.name.trim();
+  if (typeof req.body?.description === 'string') patch.description = req.body.description;
+  if (req.body?.price !== undefined) {
+    const price = Number(req.body.price);
+    if (!Number.isSafeInteger(price) || price < 0) return res.status(400).json({ success: false, message: 'Giá sản phẩm không hợp lệ.' });
+    patch.price = price;
+  }
+  if (typeof req.body?.active === 'boolean') patch.active = req.body.active;
+  const { data, error } = await supabase.from('products').update(patch).eq('id', req.params.id).select().single();
+  if (error) throw error;
+  res.json({ success: true, product: data });
+}));
+
+app.delete('/admin/products/:id', requireUser, requireAdmin, asyncRoute(async (req, res) => {
+  const { data, error } = await supabase.from('products').update({ active: false }).eq('id', req.params.id).select('id').single();
+  if (error) throw error;
+  res.json({ success: true, product: data });
+}));
+
+app.post('/admin/products/:id/accounts', requireUser, requireAdmin, json, asyncRoute(async (req, res) => {
+  const gameUsername = String(req.body?.game_username || '').trim();
+  const gamePassword = String(req.body?.game_password || '');
+  if (!gameUsername || !gamePassword) return res.status(400).json({ success: false, message: 'Thiếu thông tin tài khoản trò chơi.' });
+  const { data, error } = await supabase.from('product_secrets').insert({
+    product_id: req.params.id, game_username: gameUsername, game_password: gamePassword
+  }).select('id,product_id,status,created_at').single();
+  if (error) throw error;
+  res.status(201).json({ success: true, account: data });
 }));
 
 app.get('/me', requireUser, asyncRoute(async (req, res) => {
