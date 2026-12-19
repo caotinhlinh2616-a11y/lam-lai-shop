@@ -1,1 +1,59 @@
-<!-- Trang quản trị ShopQPhan -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản trị ShopQPhan</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#101827;color:white}
+header{background:#1e293b;padding:20px;text-align:center}
+main{padding:16px;max-width:900px;margin:auto}
+h1{font-size:24px;color:#38bdf8}
+.card{background:#1e293b;padding:18px;border-radius:14px;margin:12px 0}
+button{width:100%;padding:14px;border:0;border-radius:10px;
+background:#0284c7;color:white;font-size:16px;margin:6px 0}
+section{display:none}
+section.active{display:block}
+</style>
+</head>
+<body>
+<header>
+<h1>SHOPQPHAN</h1>
+<p>Trang quản trị</p>
+</header>
+<main>
+<div class="card">
+<h2>Menu quản trị</h2>
+<button onclick="show('products')">Quản lý sản phẩm</button>
+<button onclick="show('users')">Quản lý tài khoản</button>
+<button onclick="show('orders')">Quản lý đơn hàng</button>
+<button onclick="show('payments')">Thanh toán tự động</button>
+<button onclick="location.href='index.html'">Về cửa hàng</button>
+</div>
+<section id="products" class="card">
+<h2>Sản phẩm</h2>
+<p>Chưa kết nối dữ liệu sản phẩm.</p>
+</section>
+<section id="users" class="card">
+<h2>Tài khoản</h2>
+<p>Chưa kết nối dữ liệu khách hàng.</p>
+</section>
+<section id="orders" class="card">
+<h2>Đơn hàng</h2>
+<p>Chưa kết nối dữ liệu đơn hàng.</p>
+</section>
+<section id="payments" class="card">
+<h2>Thanh toán</h2>
+<p>Chưa kết nối SePay.</p>
+</section>
+</main>
+<script>
+function show(id){
+document.querySelectorAll("section").forEach(s=>{
+s.classList.toggle("active",s.id===id);
+});
+}
+</script>
+</body>
+</html>
