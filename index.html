@@ -2095,7 +2095,7 @@ body.qphan-theme-switching * {
 
 <script id="shopqphan-auth-sepay-integration-v423">
 /* ShopQPhan 4.2.3: Supabase email/password auth + SePay deposit request. */
-const QPHAN_BACKEND_URL = 'https://shopqphan-backend.onrender.com';
+const QPHAN_BACKEND_URL = 'https://shopqphan-api-new.onrender.com';
 let qphanAuthClient = null;
 function qphanGetAuth(){
   if(!window.supabase || !SHOPQPHAN_SUPABASE_URL || !SHOPQPHAN_SUPABASE_ANON_KEY || SHOPQPHAN_SUPABASE_ANON_KEY.includes('DAN_PUBLISHABLE')) throw new Error('Chưa cấu hình Supabase Publishable key.');
