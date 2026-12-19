@@ -19,7 +19,7 @@ jobs:
           from pathlib import Path
           p = Path('index.html')
           s = p.read_text(encoding='utf-8')
-          tag = '<script src="./shopqphan-auth-form-fix.js"></script>'
+          tag = '<script src="./shopqphan-auth-form-fix.js?v=20261220-0120"></script>'
           s = s.replace(tag, '')
           s = s.rstrip() + '\n' + tag + '\n'
           p.write_text(s, encoding='utf-8')
