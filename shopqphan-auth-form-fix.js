@@ -60,8 +60,6 @@
   };
     window.loginBox=function(){
     modal('Đăng nhập',
-      '<button class="btn soft google-login" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:14px;background:#fff;color:#202124;border:1px solid #dadce0" onclick="loginWithGoogle()"><b style="font-size:18px;color:#4285F4">G</b> Tiếp tục với Google</button>'+
-      '<div class="small" style="text-align:center;margin-bottom:14px">Hoặc đăng nhập bằng tài khoản</div>'+
       '<div class="formrow"><label>Tên đăng nhập hoặc Email</label><input class="field" id="lu" autocomplete="username"></div>'+
       passwordField('lp','Mật khẩu','current-password')+
       '<button class="btn primary" style="width:100%" onclick="login()">Đăng nhập</button>'+
