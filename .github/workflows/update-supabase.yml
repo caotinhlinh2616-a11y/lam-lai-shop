@@ -34,3 +34,5 @@ jobs:
           git add index.html
           git commit -m "Connect website to ShopQPhan-New Supabase"
           git push
+
+# Trigger update workflow
