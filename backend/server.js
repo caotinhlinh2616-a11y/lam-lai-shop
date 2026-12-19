@@ -1,0 +1,175 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import { createClient } from '@supabase/supabase-js';
+import crypto from 'node:crypto';
+
+const required = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'];
+for (const key of required) if (!process.env[key]) throw new Error('Missing environment variable: ' + key);
+
+const app = express();
+const port = Number(process.env.PORT || 10000);
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+  auth: { autoRefreshToken: false, persistSession: false }
+});
+const authClient = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY, {
+  auth: { autoRefreshToken: false, persistSession: false }
+});
+
+app.disable('x-powered-by');
+app.use(helmet());
+app.use(cors({ origin: (process.env.CORS_ORIGINS || '*').split(',').map(x => x.trim()), allowedHeaders: ['Content-Type', 'Authorization'] }));
+app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
+
+const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+const json = express.json({ limit: '256kb' });
+app.get('/health', (_req, res) => res.json({ success: true, service: 'shopqphan-api' }));
+
+async function currentUser(req) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!token) return null;
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data.user) return null;
+  return data.user;
+}
+const requireUser = asyncRoute(async (req, res, next) => {
+  req.user = await currentUser(req);
+  if (!req.user) return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập lại.' });
+  next();
+});
+const requireAdmin = asyncRoute(async (req, res, next) => {
+  const email = (req.user.email || '').toLowerCase();
+  if (process.env.ADMIN_EMAIL && email === process.env.ADMIN_EMAIL.toLowerCase()) {
+    await supabase.from('profiles').update({ role: 'admin' }).eq('id', req.user.id);
+  }
+  const { data, error } = await supabase.from('profiles').select('role').eq('id', req.user.id).maybeSingle();
+  if (error) throw error;
+  if (data?.role !== 'admin') return res.status(403).json({ success: false, isAdmin: false, message: 'Tài khoản không có quyền quản trị.' });
+  next();
+});
+
+app.post('/auth-register', json, asyncRoute(async (req, res) => {
+  const { name, username, email, password } = req.body || {};
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanUsername = String(username || '').trim();
+  const cleanName = String(name || '').trim();
+  if (!cleanEmail || !cleanUsername || !cleanName || String(password || '').length < 8) {
+    return res.status(400).json({ success: false, message: 'Vui lòng nhập đủ thông tin; mật khẩu tối thiểu 8 ký tự.' });
+  }
+  if (!/^[a-zA-Z0-9_.-]{3,40}$/.test(cleanUsername)) {
+    return res.status(400).json({ success: false, message: 'Tên đăng nhập chỉ gồm chữ, số, dấu chấm, gạch dưới hoặc gạch ngang (3–40 ký tự).' });
+  }
+  const { data: existing } = await supabase.from('profiles').select('id').ilike('username', cleanUsername).maybeSingle();
+  if (existing) return res.status(409).json({ success: false, message: 'Tên đăng nhập đã được sử dụng.' });
+  const { data: created, error: createError } = await supabase.auth.admin.createUser({
+    email: cleanEmail, password, email_confirm: true,
+    user_metadata: { username: cleanUsername, display_name: cleanName }
+  });
+  if (createError) return res.status(400).json({ success: false, message: createError.message });
+  const { data: signed, error: signError } = await authClient.auth.signInWithPassword({ email: cleanEmail, password });
+  if (signError) return res.status(201).json({ success: true, message: 'Tài khoản đã tạo. Vui lòng đăng nhập.', user: { id: created.user.id } });
+  res.status(201).json({ success: true, user: signed.user, session: signed.session });
+}));
+
+app.post('/auth-login', json, asyncRoute(async (req, res) => {
+  const login = String(req.body?.username || '').trim();
+  const password = String(req.body?.password || '');
+  if (!login || !password) return res.status(400).json({ success: false, message: 'Thiếu tên đăng nhập hoặc mật khẩu.' });
+  let email = login.toLowerCase();
+  if (!email.includes('@')) {
+    const { data: profile, error } = await supabase.from('profiles').select('email').ilike('username', login).maybeSingle();
+    if (error || !profile?.email) return res.status(401).json({ success: false, message: 'Sai tên đăng nhập hoặc mật khẩu.' });
+    email = profile.email;
+  }
+  const { data, error } = await authClient.auth.signInWithPassword({ email, password });
+  if (error || !data.session) return res.status(401).json({ success: false, message: 'Sai tên đăng nhập hoặc mật khẩu.' });
+  res.json({ success: true, user: data.user, session: data.session });
+}));
+
+app.get('/admin-check', requireUser, requireAdmin, (_req, res) => res.json({ success: true, isAdmin: true }));
+
+app.get('/products', asyncRoute(async (_req, res) => {
+  const { data, error } = await supabase.from('products').select('id,name,description,price,active,created_at').eq('active', true).order('created_at', { ascending: false });
+  if (error) throw error;
+  res.json({ success: true, products: data || [] });
+}));
+
+app.post('/deposit', requireUser, json, asyncRoute(async (req, res) => {
+  const amount = Number(req.body?.amount);
+  if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 50000000) {
+    return res.status(400).json({ success: false, message: 'Số tiền nạp phải từ 1.000đ đến 50.000.000đ.' });
+  }
+  const transferCode = 'QP' + crypto.randomBytes(6).toString('hex').toUpperCase();
+  const { data, error } = await supabase.from('deposit_orders').insert({
+    user_id: req.user.id, amount, transfer_code: transferCode
+  }).select('id,amount,transfer_code,status').single();
+  if (error) throw error;
+  const account = process.env.SEPAY_ACCOUNT_NUMBER || '';
+  const bank = process.env.SEPAY_BANK_CODE || '';
+  const accountName = process.env.SEPAY_ACCOUNT_NAME || '';
+  const qrUrl = account && bank
+    ? 'https://img.vietqr.io/image/' + encodeURIComponent(bank) + '-' + encodeURIComponent(account) + '-compact2.png?amount=' + amount + '&addInfo=' + encodeURIComponent(transferCode) + '&accountName=' + encodeURIComponent(accountName)
+    : null;
+  res.status(201).json({ success: true, order: data, qr_url: qrUrl });
+}));
+
+app.post('/webhooks/sepay', express.raw({ type: 'application/json', limit: '256kb' }), asyncRoute(async (req, res) => {
+  const secret = process.env.SEPAY_WEBHOOK_SECRET;
+  if (!secret) return res.status(503).json({ success: false, message: 'Webhook chưa được cấu hình.' });
+  const signature = String(req.headers['x-sepay-signature'] || '');
+  const timestamp = String(req.headers['x-sepay-timestamp'] || '');
+  const seconds = Number(timestamp);
+  if (!/^\d+$/.test(timestamp) || !Number.isFinite(seconds) || Math.abs(Date.now() / 1000 - seconds) > 300) {
+    return res.status(401).json({ success: false, message: 'Timestamp không hợp lệ.' });
+  }
+  const body = Buffer.isBuffer(req.body) ? req.body : Buffer.from('');
+  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + body.toString('utf8')).digest('hex');
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ success: false, message: 'Chữ ký không hợp lệ.' });
+  }
+  let payload;
+  try { payload = JSON.parse(body.toString('utf8')); } catch { return res.status(400).json({ success: false, message: 'JSON không hợp lệ.' }); }
+  if (String(payload.transferType || '').toLowerCase() !== 'in') return res.json({ success: true, ignored: true });
+  const configuredAccount = String(process.env.SEPAY_ACCOUNT_NUMBER || '').replace(/\s/g, '');
+  const receivedAccount = String(payload.accountNumber || '').replace(/\s/g, '');
+  if (configuredAccount && receivedAccount !== configuredAccount) return res.status(400).json({ success: false, message: 'Sai tài khoản nhận.' });
+  const content = String(payload.content || payload.description || '');
+  const code = String(payload.code || (content.match(/\bQP[A-Z0-9]{10,16}\b/i) || [])[0] || '').toUpperCase();
+  const transactionId = String(payload.id || payload.referenceCode || '').trim();
+  const amount = Number(payload.transferAmount);
+  if (!code || !transactionId || !Number.isSafeInteger(amount) || amount <= 0) {
+    return res.status(400).json({ success: false, message: 'Thiếu mã nạp, mã giao dịch hoặc số tiền.' });
+  }
+  const { data, error } = await supabase.rpc('process_sepay_payment', {
+    p_transfer_code: code,
+    p_transaction_id: transactionId,
+    p_amount: amount,
+    p_account_number: receivedAccount || null,
+    p_payload: payload
+  });
+  if (error) {
+    if (String(error.message || '').includes('already paid')) return res.status(409).json({ success: false, message: 'Đơn nạp đã được thanh toán.' });
+    throw error;
+  }
+  res.json({ success: true, result: data });
+}));
+
+app.get('/me', requireUser, asyncRoute(async (req, res) => {
+  const [{ data: profile, error: pErr }, { data: wallet, error: wErr }] = await Promise.all([
+    supabase.from('profiles').select('id,username,display_name,email,role').eq('id', req.user.id).single(),
+    supabase.from('wallets').select('balance').eq('user_id', req.user.id).single()
+  ]);
+  if (pErr) throw pErr;
+  if (wErr) throw wErr;
+  res.json({ success: true, profile, wallet });
+}));
+
+app.use((err, _req, res, _next) => {
+  console.error('API error:', err?.message || err);
+  res.status(500).json({ success: false, message: 'Lỗi máy chủ. Vui lòng thử lại sau.' });
+});
+app.listen(port, '0.0.0.0', () => console.log('ShopQPhan API listening on ' + port));
