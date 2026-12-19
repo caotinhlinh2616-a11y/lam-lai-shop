@@ -16,7 +16,7 @@
   });
   window.registerBox=function(){
     modal('Tạo tài khoản',
-      '<div class="notice">Tạo tài khoản ShopQPhan bằng tên hiển thị, tên đăng nhập và email. Không cần xác nhận email.</div>'+
+      ''+
       '<div class="formrow"><label>Tên hiển thị</label><input class="field" id="rn" autocomplete="name"></div>'+
       '<div class="formrow"><label>Tên đăng nhập</label><input class="field" id="ru" autocomplete="username"></div>'+
       '<div class="formrow"><label>Email</label><input class="field" id="re" type="email" autocomplete="email" placeholder="Nhập email của bạn"></div>'+
@@ -58,8 +58,7 @@
       if(button){button.disabled=false;button.textContent='Tạo tài khoản';}
     }
   };
-  const originalLoginBox=window.loginBox;
-  window.loginBox=function(){
+    window.loginBox=function(){
     modal('Đăng nhập',
       '<button class="btn soft google-login" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:14px;background:#fff;color:#202124;border:1px solid #dadce0" onclick="loginWithGoogle()"><b style="font-size:18px;color:#4285F4">G</b> Tiếp tục với Google</button>'+
       '<div class="small" style="text-align:center;margin-bottom:14px">Hoặc đăng nhập bằng tài khoản</div>'+
