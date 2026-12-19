@@ -20,8 +20,8 @@ jobs:
           import re
           p = Path('index.html')
           s = p.read_text(encoding='utf-8')
-          s = re.sub(r'<script src="./shopqphan-auth-form-fix.js(?:\\?v=[^"]*)?"></script>\\s*', '', s)
-          s = s.rstrip() + '\\n<script src="./shopqphan-auth-form-fix.js?v=20261220-0125"></script>\\n'
+          s = re.sub(r'<script src="./shopqphan-auth-form-fix.js(?:\?v=[^"]*)?"></script>\s*', '', s)
+          s = s.rstrip() + '\n<script src="./shopqphan-auth-form-fix.js?v=20261220-0125"></script>\n'
           p.write_text(s, encoding='utf-8')
           PY
           git config user.name "github-actions[bot]"
