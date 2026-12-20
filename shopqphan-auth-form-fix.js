@@ -92,3 +92,28 @@ window.sendTopup=async function(){
     else toast(e.message||'Không thể tạo yêu cầu nạp.');
   }
 };
+
+(function(){
+const old=adminPage;
+adminPage=async function(pg,b){
+const c=document.getElementById('admincontent');if(!c)return;
+document.querySelectorAll('#adminroot .side button').forEach(x=>{if(x.textContent.includes('Dữ liệu demo'))x.remove();x.classList.remove('active')});if(b)b.classList.add('active');
+if(!['home','products'].includes(pg)){c.innerHTML='<h3>Quản trị</h3><p>Chức năng này chưa kết nối dữ liệu máy chủ.</p>';return;}
+c.textContent='Đang tải dữ liệu...';
+try{
+const session=await qphanSession();if(!session)throw Error('Vui lòng đăng nhập.');
+async function req(path,method='GET',body){const r=await fetch(QPHAN_BACKEND_URL+path,{method,headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Có lỗi');return d;}
+const data=await req('/admin/products');if(!c.isConnected)return;const products=data.products||[];
+if(pg==='home'){c.innerHTML='<div class="dash"><div class="panel"><span>Sản phẩm đang bán</span><b>'+products.filter(p=>p.active).length+'</b></div><div class="panel"><span>Tài khoản còn</span><b>'+products.reduce((n,p)=>n+Number(p.available_accounts||0),0)+'</b></div></div><div class="panel">Chọn chức năng ở thanh bên trái.</div>';return;}
+c.innerHTML='<h3>Quản lý tài khoản</h3><button class="btn primary" id="qpAdd">＋ Thêm sản phẩm</button><div id="qpList"></div>';
+const list=c.querySelector('#qpList');
+function button(label,fn){const x=document.createElement('button');x.className='btn';x.textContent=label;x.onclick=fn;return x;}
+products.forEach(p=>{const row=document.createElement('div');row.className='panel';const name=document.createElement('b');name.textContent=p.name;row.append(name,document.createElement('br'),document.createTextNode(Number(p.price).toLocaleString('vi-VN')+' đ • Còn '+p.available_accounts+' • '+(p.active?'Đang bán':'Đã ẩn')),document.createElement('br'),button('Sửa',()=>form(p)),button('Thêm tài khoản game',()=>account(p)),button('Ẩn',async()=>{if(!confirm('Ẩn sản phẩm này?'))return;try{await req('/admin/products/'+encodeURIComponent(p.id),'DELETE');adminPage('products',b);}catch(e){alert(e.message)}}));list.append(row);});
+if(!products.length)list.textContent='Chưa có sản phẩm.';
+c.querySelector('#qpAdd').onclick=()=>form(null);
+function form(p){const box=document.createElement('div');box.className='panel';box.innerHTML='<h3>'+(p?'Sửa sản phẩm':'Thêm sản phẩm')+'</h3><p>Tên</p><input class="field" name="name"><p>Giá</p><input class="field" name="price" type="number" min="0"><p>Mô tả</p><textarea class="field" name="desc"></textarea><p><label><input type="checkbox" name="active"> Đang bán</label></p><button class="btn primary" name="save">Lưu</button><button class="btn" name="cancel">Hủy</button><p name="msg"></p>';
+const el=n=>box.querySelector('[name="'+n+'"]');el('name').value=p?.name||'';el('price').value=p?.price??'';el('desc').value=p?.description||'';el('active').checked=p?.active??true;el('cancel').onclick=()=>box.remove();el('save').onclick=async()=>{try{el('save').disabled=true;const body={name:el('name').value.trim(),price:Number(el('price').value),description:el('desc').value,active:el('active').checked};if(!body.name||el('price').value===''||!Number.isSafeInteger(body.price)||body.price<0)throw Error('Nhập tên và giá hợp lệ.');await req('/admin/products'+(p?'/'+encodeURIComponent(p.id):''),p?'PATCH':'POST',body);adminPage('products',b);}catch(e){el('msg').textContent=e.message;el('save').disabled=false;}};c.prepend(box);}
+function account(p){const box=document.createElement('div');box.className='panel';box.innerHTML='<h3>Thêm tài khoản game</h3><p>Tên đăng nhập</p><input class="field" name="u" autocomplete="off"><p>Mật khẩu</p><input class="field" name="pw" type="password" autocomplete="new-password"><button class="btn primary" name="save">Lưu</button><button class="btn" name="cancel">Hủy</button><p name="msg"></p>';const el=n=>box.querySelector('[name="'+n+'"]');el('cancel').onclick=()=>box.remove();el('save').onclick=async()=>{try{el('save').disabled=true;await req('/admin/products/'+encodeURIComponent(p.id)+'/accounts','POST',{game_username:el('u').value.trim(),game_password:el('pw').value});adminPage('products',b);}catch(e){el('msg').textContent=e.message;el('save').disabled=false;}};c.prepend(box);}
+}catch(e){c.textContent='Lỗi: '+e.message;}
+};
+})();
