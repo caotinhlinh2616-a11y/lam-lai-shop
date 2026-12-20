@@ -238,6 +238,17 @@ app.get('/me', requireUser, asyncRoute(async (req, res) => {
   res.json({ success: true, profile, wallet });
 }));
 
+// Read-only administration views. Deposits remain controlled by SePay.
+app.get('/admin/overview', requireUser, requireAdmin, asyncRoute(async (_req, res) => {
+  const [users, orders, deposits] = await Promise.all([
+    supabase.from('profiles').select('id,username,display_name,email,role,created_at').order('created_at',{ascending:false}),
+    supabase.from('orders').select('id,user_id,product_name,amount,status,created_at').order('created_at',{ascending:false}),
+    supabase.from('deposit_orders').select('id,user_id,amount,transfer_code,status,created_at,paid_at').order('created_at',{ascending:false})
+  ]);
+  for (const result of [users, orders, deposits]) if (result.error) throw result.error;
+  res.json({success:true, users:users.data||[], orders:orders.data||[], deposits:deposits.data||[]});
+}));
+
 app.use((err, _req, res, _next) => {
   console.error('API error:', err?.message || err);
   res.status(500).json({ success: false, message: 'Lỗi máy chủ. Vui lòng thử lại sau.' });
