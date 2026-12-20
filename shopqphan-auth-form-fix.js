@@ -248,3 +248,29 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
   }catch(e){console.error(e);}
  };
 })();
+
+/* Admin settings: change the current signed-in account password. */
+(function(){
+ const previous=adminPage;
+ adminPage=async function(pg,b){
+  if(pg!=='settings')return previous(pg,b);
+  const c=document.getElementById('admincontent');if(!c)return;
+  document.querySelectorAll('#adminroot .side button').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');
+  c.innerHTML='<h3>Đổi mật khẩu quản trị</h3><div class="panel"><p>Mật khẩu mới (ít nhất 8 ký tự)</p><input class="field" id="qpNewPw" type="password" autocomplete="new-password"><p>Nhập lại mật khẩu</p><input class="field" id="qpNewPw2" type="password" autocomplete="new-password"><button class="btn primary" id="qpSavePw">Đổi mật khẩu</button><p id="qpPwMsg"></p></div>';
+  const btn=c.querySelector('#qpSavePw'),msg=c.querySelector('#qpPwMsg');
+  btn.onclick=async()=>{
+   const p=c.querySelector('#qpNewPw').value,q=c.querySelector('#qpNewPw2').value;
+   if(p.length<8||p!==q){msg.textContent='Mật khẩu cần ít nhất 8 ký tự và phải trùng nhau.';return;}
+   btn.disabled=true;
+   try{
+    const session=await qphanSession();if(!session||!(await qphanIsAdmin(session)))throw Error('Vui lòng đăng nhập quản trị.');
+    const client=qphanGetAuth();
+    const {error}=await client.auth.updateUser({password:p});if(error)throw error;
+    c.querySelector('#qpNewPw').value='';c.querySelector('#qpNewPw2').value='';msg.textContent='Đã đổi mật khẩu.';
+   }catch(e){msg.textContent=e.message||'Không đổi được mật khẩu.';}finally{btn.disabled=false;}
+  };
+ };
+ const style=document.createElement('style');
+ style.textContent='@media(max-width:700px){#adminroot .adminlayout{display:flex!important;flex-direction:column!important;gap:12px!important}#adminroot .side{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:6px!important;position:static!important;width:100%!important}#adminroot .side button{width:auto!important;flex:1 1 42%!important;white-space:normal!important;text-align:center!important}#adminroot #admincontent{min-width:0!important;width:100%!important}#adminroot .adminwrap{padding:12px!important}#adminroot .tablewrap{overflow-x:auto!important}}';
+ document.head.append(style);
+})();
