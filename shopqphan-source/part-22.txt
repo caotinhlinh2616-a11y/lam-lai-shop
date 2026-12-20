@@ -730,6 +730,15 @@ body:has(.admin:not(.hidden):not([style*="display: none"])) .modal :is(input,tex
 <style id="qs-account-grid-style">
 .qs-account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
 .qs-account-grid .panel{min-width:0;margin:0!important;padding:8px!important;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+/* Account cards follow the site's light/dark theme toggle. */
+body:not(.qphan-light) #modal .qs-account-grid .panel{background:#111c2b!important;color:#f4f8ff!important;border:1px solid #344a64!important;box-shadow:0 5px 16px rgba(0,0,0,.22)!important}
+body:not(.qphan-light) #modal .qs-account-grid .panel h3,
+body:not(.qphan-light) #modal .qs-account-grid .panel b{color:#f4f8ff!important}
+body:not(.qphan-light) #modal .qs-account-grid .panel p{color:#bdcce0!important}
+body.qphan-light #modal .qs-account-grid .panel{background:#fff!important;color:#172033!important;border:1px solid #dce3ed!important;box-shadow:0 4px 14px rgba(28,55,90,.08)!important}
+body.qphan-light #modal .qs-account-grid .panel h3,
+body.qphan-light #modal .qs-account-grid .panel b{color:#172033!important}
+body.qphan-light #modal .qs-account-grid .panel p{color:#657086!important}
 .qs-account-grid img,.qs-account-grid .qphan-product-placeholder{width:100%!important;height:clamp(75px,23vw,130px)!important;object-fit:cover}
 .qs-account-grid h3{font-size:14px!important;margin:2px 0!important;overflow-wrap:anywhere}
 .qs-account-grid p{font-size:12px!important;margin:0!important;overflow-wrap:anywhere}
