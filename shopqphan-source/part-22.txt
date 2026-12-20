@@ -691,3 +691,22 @@ input, textarea, select, [contenteditable="true"], .admin-editor, .admin-editor 
  if(document.getElementById('products'))productsView();
 })();
 </script>
+
+<style id="qphan-admin-monochrome">
+.admin,.admin .adminbar,.admin .side,.admin .panel,.admin .card,.admin .tablewrap,.admin .admin-editor,.admin .balance,.admin th,.admin td,.admin .dash,.admin .formrow,.admin .image-preview {
+ background-color:#101010!important;color:#f5f5f5!important;border-color:#444!important;
+}
+.admin{background:#080808!important;color:#f5f5f5!important;color-scheme:dark}
+.admin .adminbar,.admin .side{background:#000!important}
+.admin h1,.admin h2,.admin h3,.admin h4,.admin label,.admin b,.admin strong,.admin .price,.admin .muted,.admin .small,.admin p,.admin span,.admin a,.admin th,.admin td {color:#f2f2f2!important}
+.admin .field,.admin input:not([type=checkbox]):not([type=radio]),.admin textarea,.admin select{background:#181818!important;color:#fff!important;border:1px solid #555!important;caret-color:#fff}
+.admin input::placeholder,.admin textarea::placeholder{color:#aaa!important}
+.admin button,.admin .btn,.admin .rowbtn,.admin .tab,.admin .badge{background:#252525!important;color:#fff!important;border:1px solid #555!important;box-shadow:none!important}
+.admin .side button{background:#111!important;color:#ddd!important}
+.admin button:hover,.admin button.active,.admin .btn.primary,.admin .tab.active,.admin .side button.active{background:#eee!important;color:#111!important;border-color:#eee!important}
+.admin .side button.active{font-weight:700}
+.admin .badge,.admin .wait{background:#292929!important;color:#fff!important}
+body:has(.admin:not(.hidden):not([style*="display: none"])) .modal{background:#141414!important;color:#f5f5f5!important;color-scheme:dark}
+body:has(.admin:not(.hidden):not([style*="display: none"])) .modal :is(p,label,h1,h2,h3,small,.small,.muted,.notice){color:#eee!important}
+body:has(.admin:not(.hidden):not([style*="display: none"])) .modal :is(input,textarea,select,.field,button,.tab){background:#222!important;color:#fff!important;border-color:#555!important}
+</style>
