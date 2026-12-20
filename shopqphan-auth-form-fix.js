@@ -98,7 +98,7 @@ const old=adminPage;
 adminPage=async function(pg,b){
 const c=document.getElementById('admincontent');if(!c)return;
 document.querySelectorAll('#adminroot .side button').forEach(x=>{if(x.textContent.includes('Dữ liệu demo'))x.remove();x.classList.remove('active')});if(b)b.classList.add('active');
-if(!['home','products'].includes(pg)){c.innerHTML='<h3>Quản trị</h3><p>Chức năng này chưa kết nối dữ liệu máy chủ.</p>';return;}
+if(!['home','products'].includes(pg)){if(typeof old==='function')return old(pg,b);c.innerHTML='<h3>Quản trị</h3><p>Không tải được mục quản trị này.</p>';return;}
 c.textContent='Đang tải dữ liệu...';
 try{
 const session=await qphanSession();if(!session)throw Error('Vui lòng đăng nhập.');
@@ -350,24 +350,37 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
   const safeDesc=esc(p.description||'Tài khoản Play Together chất lượng.');
   modal('Chi tiết tài khoản','<div class="panel"><h3>'+safeName+'</h3><p>'+safeDesc+'</p><p>Giá: <b>'+cash(p.price)+'</b></p><p>Tình trạng: <b>'+(stock>0?'Còn '+stock+' tài khoản':'Hết hàng')+'</b></p><p>Thông tin đăng nhập chỉ được cung cấp cho người mua sau khi đơn hàng được xác nhận.</p></div>');
  };
- window.qphanBuy=async function(id){
-  const p=products.find(x=>x.id===id);if(!p)return;
+ window.qphanBuy=function(id){
+  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
+  qphanSession().then(session=>{
+   if(!session)return loginBox();
+   modal('Mã giảm giá','<div class="formrow"><label>Nhập mã giảm giá (có thể bỏ trống)</label><input class="field" id="qphanCouponCode" autocomplete="off" placeholder="Nhập mã giảm giá"></div><p class="small">Mã giảm giá sẽ được kiểm tra trước khi xác nhận mua.</p><button class="btn primary" style="width:100%" onclick="qphanQuotePurchase('+JSON.stringify(String(id))+')">Tiếp tục</button><button class="btn ghost" style="width:100%;margin-top:8px" onclick="closeModal()">Hủy</button>');
+  }).catch(e=>toast(e.message||'Không thể kiểm tra đăng nhập.'));
+ };
+ window.qphanQuotePurchase=async function(id){
+  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
   const session=await qphanSession();if(!session)return loginBox();
-  const code=prompt('Nhập mã giảm giá (bỏ trống nếu không có):','');if(code===null)return;
+  const coupon=(document.getElementById('qphanCouponCode')?.value||'').trim().toUpperCase();
   const headers={Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'};
-  const money=n=>Number(n).toLocaleString('vi-VN')+' đ';
+  let total=Number(p.price);
   try{
-   let total=Number(p.price);const coupon=code.trim().toUpperCase();
    if(coupon){
     const r=await fetch(QPHAN_BACKEND_URL+'/coupon-quote',{method:'POST',headers,body:JSON.stringify({code:coupon})});
-    const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Mã không hợp lệ.');
+    const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw Error(d.message||'Mã giảm giá không hợp lệ.');
     total-=Math.floor(total*Number(d.percent)/100);
    }
-   if(!confirm('Mua '+p.name+' với giá '+money(total)+'?'))return;
+   const money=n=>Number(n).toLocaleString('vi-VN')+' đ';
+   modal('Xác nhận mua','<div class="panel"><h3>'+esc(p.name)+'</h3><p>Giá gốc: <b>'+money(p.price)+'</b></p><p>Mã giảm giá: <b>'+(coupon?esc(coupon):'Không sử dụng')+'</b></p><p>Tổng thanh toán: <b class="price">'+money(total)+'</b></p></div><button class="btn primary" style="width:100%" onclick="qphanCompleteBuy('+JSON.stringify(String(id))+','+JSON.stringify(coupon)+')">Xác nhận mua</button><button class="btn ghost" style="width:100%;margin-top:8px" onclick="qphanBuy('+JSON.stringify(String(id))+')">Quay lại</button>');
+  }catch(e){toast(e.message||'Không kiểm tra được mã giảm giá.');}
+ };
+ window.qphanCompleteBuy=async function(id,coupon){
+  const session=await qphanSession();if(!session)return loginBox();
+  const headers={Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'};
+  try{
    const r=await fetch(QPHAN_BACKEND_URL+'/purchase',{method:'POST',headers,body:JSON.stringify({product_id:id,coupon})});
-   const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Mua không thành công.');
-   const o=d.order||{};
-   modal('Mua thành công','<p>Tài khoản game: <b>'+esc(String(o.game_username||''))+'</b></p><p>Mật khẩu: <b>'+esc(String(o.game_password||''))+'</b></p><p>Số dư: '+money(o.balance)+'</p>');
+   const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw Error(d.message||'Mua không thành công.');
+   const o=d.order||{},money=n=>Number(n).toLocaleString('vi-VN')+' đ';
+   modal('Mua thành công','<div class="notice success"><p>Tài khoản game: <b>'+esc(String(o.game_username||''))+'</b></p><p>Mật khẩu: <b>'+esc(String(o.game_password||''))+'</b></p><p>Số dư: <b>'+money(o.balance)+'</b></p></div>');
    window.productsView();
   }catch(e){toast(e.message||'Không mua được.');}
  };
