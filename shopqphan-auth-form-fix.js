@@ -383,23 +383,7 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
   delete db.mysteryPrices;
   if(typeof save==='function')save();
  }
- window.productsView=function(){
-  const search=(document.getElementById('search')?.value||'').toLowerCase().trim();
-  const category=document.getElementById('categoryFilter')?.value||'';
-  const min=Number(document.getElementById('minPrice')?.value||0);
-  const max=Number(document.getElementById('maxPrice')?.value||0);
-  let items=(db.products||[]).filter(p=>p.available&&!p.hidden&&String(p.name||'').toLowerCase().includes(search)&&(!category||(p.category||'Play Together')===category)&&(!min||Number(p.price)>=min)&&(!max||Number(p.price)<=max));
-  const sort=document.getElementById('sort')?.value;
-  if(sort==='l')items.sort((a,b)=>Number(a.price)-Number(b.price));
-  if(sort==='h')items.sort((a,b)=>Number(b.price)-Number(a.price));
-  const host=document.getElementById('products');if(!host)return;
-  host.innerHTML=items.length?items.map(p=>`<article class="card product">
-   <div class="prodimg">${p.photo?`<img src="${p.photo}" alt="${esc(p.name)}" style="width:100%;height:165px;object-fit:cover">`:'<div class="qphan-product-placeholder"><span>✦</span><small>PLAY TOGETHER</small></div>'}</div>
-   <div class="prodbody"><div class="prod-badges"><span class="prod-badge">${esc(p.category||'Play Together')}</span>${p.tag?`<span class="prod-badge ${p.tag==='HOT'?'hot':(['NEW','MỚI'].includes(String(p.tag||'').toUpperCase())?'new':'')}">${esc(p.tag)}</span>`:''}<span class="prod-badge">CÒN HÀNG</span></div>
-   <h3>${esc(p.name)}</h3><p>${esc(p.desc||'Tài khoản Play Together chất lượng.')}</p><div class="price">${cash(p.price)}</div>
-   <div class="productfoot"><button class="btn primary" onclick="buy(${Number(p.id)})">Mua ngay</button><div><button class="btn ghost addcart" onclick="addToCart(${Number(p.id)})">＋ Thêm vào giỏ</button></div></div></div></article>`).join(''):'<div class="panel">Chưa có tài khoản đang mở bán.</div>';
-  if(typeof cartCount==='function')cartCount();
- };
+ /* Keep the server-backed productsView defined above. Admin and storefront must use the same API data source. */
  const install=()=>{purge();window.productsView();};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
  new MutationObserver(()=>{purge();}).observe(document.documentElement,{childList:true,subtree:true});
