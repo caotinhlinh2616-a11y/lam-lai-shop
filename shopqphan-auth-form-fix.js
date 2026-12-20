@@ -402,3 +402,24 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
  removeWheelUI();
  new MutationObserver(removeWheelUI).observe(document.documentElement,{childList:true,subtree:true});
 })();
+
+/* qphan-wheel-removal-final: hide and disable every entry point to the retired feature. */
+(()=>{
+ const purge=()=>{
+  ['qphanMysteryPage','qphanMysteryAdmin','qphanMysteryPrices','qphanMysteryProductVisibility','mbWinModal'].forEach(id=>document.getElementById(id)?.remove());
+  document.querySelectorAll('.qphan-mystery-card,[onclick*="MysteryBag"],[onclick*="mysteryBag"],[onclick*="spinMysteryBag"]').forEach(n=>n.remove());
+  document.querySelectorAll('header a,header button,nav a,nav button,.side a,.side button,.navlinks a').forEach(n=>{
+   const t=(n.textContent||'').trim().toLocaleLowerCase('vi');
+   if(t==='túi mù'||t.includes('vòng quay')||t.includes('quản lý túi mù'))n.remove();
+  });
+  document.querySelectorAll('#products article,#products .product,#products .product-card').forEach(n=>{
+   const t=(n.textContent||'').toLocaleLowerCase('vi');
+   if(t.includes('vòng quay may mắn')||t.includes('túi mù'))n.remove();
+  });
+ };
+ window.openMysteryBagPage=()=>purge();
+ window.mysteryBagAdmin=()=>purge();
+ window.spinMysteryBag=()=>purge();
+ purge();
+ new MutationObserver(purge).observe(document.documentElement,{childList:true,subtree:true});
+})();
