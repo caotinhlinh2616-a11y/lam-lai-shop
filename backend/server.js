@@ -176,6 +176,46 @@ app.post('/purchase', requireUser, json, asyncRoute(async (req, res) => {
   res.json({ success: true, order: data });
 }));
 
+// Customers can read only their own orders and the credentials attached to delivered purchases.
+app.get('/orders', requireUser, asyncRoute(async (req, res) => {
+  const { data: orders, error } = await supabase
+    .from('orders')
+    .select('id,product_id,product_name,amount,status,product_secret_id,created_at')
+    .eq('user_id', req.user.id)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+
+  const deliveredSecretIds = (orders || [])
+    .filter(order => order.status === 'delivered' && order.product_secret_id)
+    .map(order => order.product_secret_id);
+  let secrets = [];
+  if (deliveredSecretIds.length) {
+    const { data, error: secretError } = await supabase
+      .from('product_secrets')
+      .select('id,game_username,game_password')
+      .in('id', deliveredSecretIds);
+    if (secretError) throw secretError;
+    secrets = data || [];
+  }
+  const secretById = new Map(secrets.map(secret => [secret.id, secret]));
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    success: true,
+    orders: (orders || []).map(order => {
+      const secret = order.status === 'delivered' ? secretById.get(order.product_secret_id) : null;
+      return {
+        id: order.id,
+        product_name: order.product_name,
+        amount: order.amount,
+        status: order.status,
+        created_at: order.created_at,
+        game_username: secret?.game_username || null,
+        game_password: secret?.game_password || null
+      };
+    })
+  });
+}));
+
 app.get('/admin/products', requireUser, requireAdmin, asyncRoute(async (_req, res) => {
   const { data, error } = await supabase.from('products').select('id,name,description,price,active,created_at,image_url').order('created_at', { ascending: false });
   if (error) throw error;
