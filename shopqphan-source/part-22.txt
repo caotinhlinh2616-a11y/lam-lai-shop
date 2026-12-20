@@ -599,7 +599,7 @@ input, textarea, select, [contenteditable="true"], .admin-editor, .admin-editor 
 (function(){
 const groups=()=>{db.showcases=Array.isArray(db.showcases)?db.showcases:[];return db.showcases;};
 const key=p=>String(p.groupName||p.name||'').trim();
-const hidden=p=>p.hidden===true||p.isHidden===true||p.visible===false;
+const hidden=p=>qphanProductIsHidden(p);
 const all=()=>{let a=groups().map(g=>({...g}));for(const p of db.products){let k=key(p);if(k&&!a.some(g=>g.name===k))a.push({name:k,photo:p.photo||'',desc:p.desc||'',legacy:true});}return a;};
 const back=()=>adminPage('products',document.querySelectorAll('.side button')[1]);
 window.qpGroupForm=function(name){let g=all().find(x=>x.name===name)||{};let c=document.getElementById('admincontent');c.innerHTML=`<h3>${name?'Sửa trưng bày':'Tạo sản phẩm trưng bày'}</h3><div class="formrow"><label>Tên sản phẩm</label><input class="field" id="qpgname" value="${esc(g.name||'')}"></div><div class="formrow"><label>Mô tả</label><textarea class="field" id="qpgdesc">${esc(g.desc||'')}</textarea></div><div class="formrow"><label>Ảnh trưng bày</label><input type="file" accept="image/*" class="field" id="qpgfile"><img id="qpgpreview" style="max-width:180px" ${g.photo?'src="'+esc(g.photo)+'"':'hidden'}></div><button class="btn primary" id="qpgsave">Lưu trưng bày</button> <button class="btn ghost" onclick="adminPage('products',document.querySelectorAll('.side button')[1])">Quay lại</button>`;
@@ -618,7 +618,7 @@ let sub=card.querySelector('[data-list]');for(const p of items){let row=document
 };
 const oldView=productsView;
 productsView=function(){oldView();let el=document.getElementById('products');if(!el)return;let q=(document.getElementById('search')?.value||'').toLowerCase().trim(),cat=document.getElementById('categoryFilter')?.value||'';
-let gs=all().filter(g=>{let items=db.products.filter(p=>key(p)===g.name&&p.available&&!hidden(p));return items.length&&(!q||(g.name+' '+g.desc).toLowerCase().includes(q)||items.some(p=>p.name.toLowerCase().includes(q)))&&(!cat||items.some(p=>(p.category||'Play Together')===cat));});
+let gs=all().filter(g=>{let items=db.products.filter(p=>key(p)===g.name&&p.available&&!hidden(p));return (!q||(g.name+' '+(g.desc||'')).toLowerCase().includes(q)||items.some(p=>p.name.toLowerCase().includes(q)))&&(!cat||items.some(p=>(p.category||'Play Together')===cat));});
 el.innerHTML='';for(const g of gs){let items=db.products.filter(p=>key(p)===g.name&&p.available&&!hidden(p));let card=document.createElement('article');card.className='card product';card.innerHTML=`<div class="prodimg">${g.photo?'<img src="'+esc(g.photo)+'" alt="" style="width:100%;height:190px;object-fit:cover">':'<div class="group-cover">'+esc(g.name)+'</div>'}</div><div class="prodbody"><h3>${esc(g.name)}</h3><p class="muted">${esc(g.desc||'')}</p><div class="productfoot"><span>${items.length} tài khoản</span><button class="btn primary">Xem tài khoản</button></div></div>`;card.querySelector('button').onclick=()=>openProductDetail(g.name);el.appendChild(card);}if(!gs.length)el.innerHTML='<div class="panel">Chưa có sản phẩm trưng bày.</div>';};
 productsView();
 })();
