@@ -193,9 +193,10 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
        if(!accounts.length){const t=document.createElement('p');t.textContent='Chưa có tài khoản.';panel.append(t);}
        accounts.forEach(a=>{
         const line=document.createElement('div');line.className='panel';
-        const label=document.createElement('p');label.textContent=a.game_username+' • '+(a.status==='available'?'Còn hàng':a.status);line.append(label);
+        const label=document.createElement('p');label.textContent=a.game_username+' • '+(a.status==='available'?(a.is_hidden?'Đang ẩn':'Đang hiển thị'):a.status);line.append(label);
         if(a.status==='available'){
-         line.append(button('Sửa',()=>{
+         line.append(button(a.is_hidden?'Hiện tài khoản':'Ẩn tài khoản',async()=>{try{await request(base+'/'+encodeURIComponent(a.id),'PATCH',{is_hidden:!a.is_hidden});await show();}catch(e){alert(e.message);}}),
+          button('Sửa',()=>{
           const form=document.createElement('div');form.innerHTML='<p>Tên đăng nhập</p><input class="field" name="u"><p>Mật khẩu mới</p><input class="field" name="pw" type="password" autocomplete="new-password"><p name="msg"></p>';
           const u=form.querySelector('[name=u]'),pw=form.querySelector('[name=pw]');u.value=a.game_username;
           form.append(button('Lưu',async()=>{try{await request(base+'/'+encodeURIComponent(a.id),'PATCH',{game_username:u.value,game_password:pw.value});await show();}catch(e){form.querySelector('[name=msg]').textContent=e.message;}}),button('Hủy',()=>form.remove()));line.append(form);
