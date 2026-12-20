@@ -401,3 +401,64 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
  new MutationObserver(()=>{purge();}).observe(document.documentElement,{childList:true,subtree:true});
 })();
+
+
+/* Customer account: load order history and delivered credentials from the authenticated API. */
+(function(){
+ const previous=window.accountBox;
+ if(typeof previous!=='function')return;
+ window.accountBox=async function(){
+  previous();
+  const host=document.getElementById('accountcontent');
+  if(host)host.textContent='Đang tải lịch sử mua hàng...';
+  try{
+   const session=await qphanSession();
+   if(!session)throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+   const headers={Authorization:'Bearer '+session.access_token};
+   const [ordersResponse,meResponse]=await Promise.all([
+    fetch(QPHAN_BACKEND_URL+'/orders',{headers}),
+    fetch(QPHAN_BACKEND_URL+'/me',{headers})
+   ]);
+   const ordersData=await ordersResponse.json().catch(()=>({}));
+   const meData=await meResponse.json().catch(()=>({}));
+   if(!ordersResponse.ok||!ordersData.success)throw new Error(ordersData.message||'Không tải được lịch sử đơn hàng.');
+   if(meResponse.ok&&meData.success&&meData.wallet){
+    const user=typeof me==='function'?me():null;
+    if(user){user.balance=Number(meData.wallet.balance||0);if(typeof save==='function')save();}
+    const balance=document.querySelector('#modal .balance b');
+    if(balance)balance.textContent=Number(meData.wallet.balance||0).toLocaleString('vi-VN')+'đ';
+   }
+   const target=document.getElementById('accountcontent');
+   if(!target)return;
+   target.replaceChildren();
+   const orders=ordersData.orders||[];
+   if(!orders.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Bạn chưa có đơn hàng nào.';target.append(empty);return;}
+   for(const order of orders){
+    const panel=document.createElement('div');panel.className='panel';panel.style.margin='8px 0';
+    const title=document.createElement('b');title.textContent=order.product_name||'Sản phẩm';
+    const meta=document.createElement('p');meta.className='small';
+    const date=order.created_at?new Date(order.created_at).toLocaleString('vi-VN'):'';
+    meta.textContent=(date?date+' · ':'')+Number(order.amount||0).toLocaleString('vi-VN')+'đ · '+String(order.status||'');
+    panel.append(title,meta);
+    if(order.game_username&&order.game_password){
+     const details=document.createElement('div');details.className='notice success';
+     const username=document.createElement('p');username.textContent='Tên đăng nhập: '+order.game_username;
+     const password=document.createElement('p');password.textContent='Mật khẩu: '+order.game_password;
+     const copy=document.createElement('button');copy.className='btn soft';copy.textContent='Sao chép thông tin';
+     copy.onclick=async()=>{
+      const value='Tên đăng nhập: '+order.game_username+'\\nMật khẩu: '+order.game_password;
+      try{await navigator.clipboard.writeText(value);toast('Đã sao chép thông tin tài khoản.');}
+      catch(e){toast('Không thể sao chép tự động trên thiết bị này.');}
+     };
+     details.append(username,password,copy);panel.append(details);
+    }else{
+     const note=document.createElement('p');note.className='small muted';note.textContent='Thông tin tài khoản chưa khả dụng cho đơn này.';panel.append(note);
+    }
+    target.append(panel);
+   }
+  }catch(error){
+   const target=document.getElementById('accountcontent');
+   if(target){target.textContent='Không tải được lịch sử mua hàng: '+(error.message||'Vui lòng thử lại.');}
+  }
+ };
+})();
