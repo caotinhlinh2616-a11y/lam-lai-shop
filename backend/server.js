@@ -162,12 +162,13 @@ app.post('/webhooks/sepay', express.raw({ type: 'application/json', limit: '256k
 app.post('/purchase', requireUser, json, asyncRoute(async (req, res) => {
   const productId = String(req.body?.product_id || '');
   if (!/^[0-9a-f-]{36}$/i.test(productId)) return res.status(400).json({ success: false, message: 'Mã sản phẩm không hợp lệ.' });
-  const { data, error } = await supabase.rpc('purchase_product', {
-    p_user_id: req.user.id,
-    p_product_id: productId
+  const code=String(req.body?.coupon||'').trim().toUpperCase();
+  const { data, error } = await supabase.rpc(code?'purchase_with_coupon':'purchase_product', {
+    p_user_id: req.user.id, p_product_id: productId, ...(code?{p_code:code}:{})
   });
   if (error) {
     const message = String(error.message || '');
+    if (message.includes('Invalid coupon')) return res.status(400).json({success:false,message:'Mã giảm giá không hợp lệ hoặc đã hết hạn.'});
     if (message.includes('Insufficient wallet balance')) return res.status(409).json({ success: false, message: 'Số dư ví không đủ.' });
     if (message.includes('Product unavailable') || message.includes('Product out of stock')) return res.status(409).json({ success: false, message: 'Sản phẩm đã hết hoặc không còn bán.' });
     throw error;
@@ -274,6 +275,29 @@ app.get('/admin/overview', requireUser, requireAdmin, asyncRoute(async (_req, re
   if (walletError) throw walletError;
   const balances = new Map((wallets||[]).map(w => [w.user_id, w.balance]));
   res.json({success:true, users:(users.data||[]).map(u=>({...u,balance:balances.get(u.id)??null})), orders:orders.data||[], deposits:deposits.data||[]});
+}));
+
+
+app.get('/admin/coupons', requireUser, requireAdmin, asyncRoute(async (_req,res)=>{
+ const {data,error}=await supabase.from('shop_coupons').select('*').order('created_at',{ascending:false});
+ if(error)throw error;res.json({success:true,coupons:data||[]});
+}));
+app.post('/admin/coupons', requireUser, requireAdmin, json, asyncRoute(async(req,res)=>{
+ const code=String(req.body?.code||'').trim().toUpperCase(),percent=Number(req.body?.percent);
+ const expires=req.body?.expires_at||null;
+ if(!/^[A-Z0-9_-]{3,32}$/.test(code)||!Number.isInteger(percent)||percent<1||percent>100||(expires&&!Number.isFinite(Date.parse(expires))))return res.status(400).json({success:false,message:'Mã, phần trăm hoặc hạn dùng không hợp lệ.'});
+ const {data,error}=await supabase.from('shop_coupons').insert({code,percent,expires_at:expires}).select().single();
+ if(error)return res.status(400).json({success:false,message:'Không tạo được mã. Có thể mã đã tồn tại.'});
+ res.status(201).json({success:true,coupon:data});
+}));
+app.patch('/admin/coupons/:id', requireUser, requireAdmin, json, asyncRoute(async(req,res)=>{
+ if(typeof req.body?.active!=='boolean')return res.status(400).json({success:false,message:'Trạng thái không hợp lệ.'});
+ const {error}=await supabase.from('shop_coupons').update({active:req.body.active}).eq('id',req.params.id);
+ if(error)throw error;res.json({success:true});
+}));
+app.delete('/admin/coupons/:id', requireUser, requireAdmin, asyncRoute(async(req,res)=>{
+ const {error}=await supabase.from('shop_coupons').delete().eq('id',req.params.id);
+ if(error)throw error;res.json({success:true});
 }));
 
 app.use((err, _req, res, _next) => {
