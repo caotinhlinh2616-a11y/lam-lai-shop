@@ -230,7 +230,7 @@ app.get('/admin/products', requireUser, requireAdmin, asyncRoute(async (_req, re
   const { data, error } = await supabase.from('products').select('id,name,description,price,active,created_at,image_url').order('created_at', { ascending: false });
   if (error) throw error;
   const products = await Promise.all((data || []).map(async product => {
-    const { count, error: countError } = await supabase.from('product_secrets').select('id', { count: 'exact', head: true }).eq('product_id', product.id).eq('status', 'available');
+    const { count, error: countError } = await supabase.from('product_secrets').select('id', { count: 'exact', head: true }).eq('product_id', product.id).eq('status', 'available').eq('is_hidden', false);
     if (countError) throw countError;
     return { ...product, available_accounts: count || 0 };
   }));
@@ -284,16 +284,24 @@ app.post('/admin/products/:id/accounts', requireUser, requireAdmin, json, asyncR
 
 // Inventory management: only unsold game accounts may be changed.
 app.get('/admin/products/:id/accounts', requireUser, requireAdmin, asyncRoute(async (req, res) => {
-  const { data, error } = await supabase.from('product_secrets').select('id,product_id,game_username,status,created_at').eq('product_id', req.params.id).order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('product_secrets').select('id,product_id,game_username,status,is_hidden,created_at').eq('product_id', req.params.id).order('created_at', { ascending: false });
   if (error) throw error;
   res.json({ success: true, accounts: data || [] });
 }));
 
 app.patch('/admin/products/:id/accounts/:accountId', requireUser, requireAdmin, json, asyncRoute(async (req, res) => {
-  const username = String(req.body?.game_username || '').trim();
-  const password = String(req.body?.game_password || '');
-  if (!username || !password) return res.status(400).json({ success: false, message: 'Thiếu tên hoặc mật khẩu game.' });
-  const { data, error } = await supabase.from('product_secrets').update({ game_username: username, game_password: password }).eq('product_id', req.params.id).eq('id', req.params.accountId).eq('status', 'available').select('id').maybeSingle();
+  const patch = {};
+  if (typeof req.body?.is_hidden === 'boolean') patch.is_hidden = req.body.is_hidden;
+  if (req.body?.game_username !== undefined || req.body?.game_password !== undefined) {
+    const username = String(req.body?.game_username || '').trim();
+    const password = String(req.body?.game_password || '');
+    if (!username || !password) return res.status(400).json({ success: false, message: 'Thiếu tên hoặc mật khẩu game.' });
+    patch.game_username = username;
+    patch.game_password = password;
+  }
+  if (!Object.keys(patch).length) return res.status(400).json({ success: false, message: 'Không có thông tin cần cập nhật.' });
+  const { data, error } = await supabase.from('product_secrets').update(patch)
+    .eq('product_id', req.params.id).eq('id', req.params.accountId).eq('status', 'available').select('id').maybeSingle();
   if (error) throw error;
   if (!data) return res.status(409).json({ success: false, message: 'Tài khoản không còn trong kho.' });
   res.json({ success: true });
