@@ -774,6 +774,7 @@ body:has(.admin:not(.hidden):not([style*="display: none"])) .modal :is(input,tex
    if(i===null)db.coupons.push(c);save();adminPage('coupons',document.querySelectorAll('.side button')[4]);toast('Đã lưu mã giảm giá.');
   };
  }
+ window.qphanCouponEditor=show;
  window.addCoupon=()=>show(null);
  window.editDiscountCoupon=i=>show(i);
  adminPage=function(pg,b){
@@ -783,7 +784,18 @@ body:has(.admin:not(.hidden):not([style*="display: none"])) .modal :is(input,tex
   el.querySelectorAll('button[onclick^="toggleCoupon("]').forEach(btn=>{
    const m=btn.getAttribute('onclick').match(/toggleCoupon\((\d+)\)/);if(!m)return;
    const i=Number(m[1]),c=db.coupons[i],td=btn.closest('tr')?.children[1];
-   if(td&&c)td.textContent=c.type==='fixed'?cash(c.amount):String(c.percent)+'%';
+   if(td&&c){
+    td.textContent=c.type==='fixed'?cash(c.amount):String(c.percent)+'%';
+    const row=btn.closest('tr'),status=row?.children[2];
+    if(status){
+      const now=Date.now();
+      const state=c.active===false?'Đã tắt':c.startAt&&now<new Date(c.startAt).getTime()?'Chưa đến hạn':c.endAt&&now>new Date(c.endAt).getTime()?'Hết hạn':Number(c.limit)>0&&Number(c.used||0)>=Number(c.limit)?'Hết lượt':'Đang hiệu lực';
+      const date=v=>v?new Date(v).toLocaleString('vi-VN'):'Không giới hạn';
+      status.textContent=state;
+      const detail=document.createElement('small');detail.style.display='block';detail.textContent='Bắt đầu: '+(c.startAt?date(c.startAt):'Ngay')+' · Hết hạn: '+date(c.endAt);status.appendChild(detail);
+      const count=document.createElement('small');count.style.display='block';count.textContent='Đã dùng: '+(c.used||0)+' / '+(c.limit||'∞');status.appendChild(count);
+    }
+   }
    const existing=btn.parentElement.querySelector('button[onclick^="editDiscountCoupon("]');if(existing)existing.remove();
    const edit=document.createElement('button');edit.className='rowbtn';edit.textContent='Sửa';edit.onclick=()=>show(i);btn.before(edit,document.createTextNode(' '));
   });
