@@ -737,3 +737,28 @@ body:has(.admin:not(.hidden):not([style*="display: none"])) .modal :is(input,tex
 .qs-account-grid b{font-size:14px!important}
 .qs-account-grid button{width:100%;font-size:12px!important;min-height:32px!important;padding:6px 3px!important;margin-top:auto}
 </style>
+
+<script>
+(function(){
+const prev=adminPage, view=productsView;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const services=()=>db.qphanServices||(db.qphanServices=[]);
+let edit=null,photo='',reading=false;
+function list(){
+const c=document.getElementById('admincontent');if(!c)return;
+c.innerHTML='<h3>Dịch vụ cày thuê</h3><button class="btn primary" onclick="qsvcForm()">＋ Thêm dịch vụ</button>'+services().map((s,i)=>'<section class="panel"><b>'+esc(s.name)+'</b><p>'+cash(s.price)+'</p><button class="btn" onclick="qsvcForm('+i+')">Sửa</button> <button class="btn" onclick="qsvcToggle('+i+')">'+(s.hidden?'Hiện':'Ẩn')+'</button></section>').join('');
+}
+adminPage=function(pg,b){if(pg==='qsvc'){document.querySelectorAll('.side button').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');list();return;}return prev(pg,b);};
+window.qsvcForm=function(i){edit=Number.isInteger(i)?i:null;const s=services()[edit]||{};photo=s.photo||'';reading=false;document.getElementById('admincontent').innerHTML='<div class="admin-editor"><h3>Dịch vụ cày thuê</h3><label>Tên dịch vụ</label><input class="field" id="svName" value="'+esc(s.name)+'"><label>Mô tả</label><textarea class="field" id="svDesc">'+esc(s.desc)+'</textarea><label>Giá bán (VNĐ)</label><input class="field" id="svPrice" type="number" value="'+esc(s.price)+'"><label>Ảnh</label><input type="file" accept="image/*" onchange="qsvcPhoto(this)"><img id="svPreview" style="max-width:180px" '+(photo?'src="'+esc(photo)+'"':'')+'><p><button class="btn primary" id="svSave" onclick="qsvcSave()">Lưu</button> <button class="btn" onclick="qsvcList()">Hủy</button></p></div>';};
+window.qsvcList=list;
+window.qsvcPhoto=function(el){const f=el.files[0];if(!f)return;if(!f.type.startsWith('image/')||f.size>3*1024*1024){toast('Ảnh tối đa 3 MB');return;}reading=true;document.getElementById('svSave').disabled=true;const rd=new FileReader();rd.onload=()=>{photo=rd.result;const p=document.getElementById('svPreview');if(p)p.src=photo;reading=false;const b=document.getElementById('svSave');if(b)b.disabled=false;};rd.onerror=()=>{reading=false;const b=document.getElementById('svSave');if(b)b.disabled=false;toast('Không đọc được ảnh');};rd.readAsDataURL(f);};
+window.qsvcSave=function(){if(reading)return;const v=id=>document.getElementById(id).value.trim();const name=v('svName'),price=Number(v('svPrice'));if(!name||!Number.isFinite(price)||price<=0)return toast('Nhập tên và giá hợp lệ');const s={name,price,desc:v('svDesc'),photo,hidden:edit!==null?!!services()[edit]?.hidden:false};if(edit===null)services().push(s);else services()[edit]=s;save();list();productsView();toast('Đã lưu dịch vụ');};
+window.qsvcToggle=function(i){const s=services()[i];if(s){s.hidden=!s.hidden;save();list();productsView();}};
+window.qsvcOrder=function(i){const s=services()[i];if(!s||s.hidden)return;modal('Đặt cày thuê','<h3>'+esc(s.name)+'</h3><p>'+esc(s.desc)+'</p><p>'+cash(s.price)+'</p><p>Vui lòng nhắn Admin để trao đổi đơn hàng. Không gửi mật khẩu tài khoản.</p><button class="btn primary" onclick="closeModal();if(typeof openChat===\'function\')openChat();else toast(\'Vui lòng liên hệ Admin qua kênh hỗ trợ của shop.\')">Nhắn Admin</button>');};
+function render(){const host=document.getElementById('products');if(!host)return;let el=document.getElementById('qsvcPublic');if(!el){el=document.createElement('div');el.id='qsvcPublic';host.parentNode.insertBefore(el,host.nextSibling);}el.innerHTML=services().map((s,i)=>s.hidden?'':'<article class="card product"><div class="prodimg">'+(s.photo?'<img src="'+esc(s.photo)+'">':'')+'</div><div class="prodbody"><h3>'+esc(s.name)+'</h3><p>'+esc(s.desc)+'</p><b>'+cash(s.price)+'</b><button class="btn primary" onclick="qsvcOrder('+i+')">Đặt cày thuê</button></div></article>').join('');}
+productsView=function(){const r=view.apply(this,arguments);render();return r;};
+function menu(){const side=document.querySelector('.admin .side');if(side&&!side.querySelector('[data-qsvc]')){const b=document.createElement('button');b.dataset.qsvc='1';b.textContent='Cày thuê';b.onclick=()=>adminPage('qsvc',b);side.appendChild(b);}}
+new MutationObserver(menu).observe(document.body,{childList:true,subtree:true});menu();render();
+})();
+</script>
+<style>#qsvcPublic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}#qsvcPublic .product{overflow:hidden;min-width:0}#qsvcPublic .prodimg{height:clamp(90px,27vw,160px)}#qsvcPublic img{width:100%;height:100%;object-fit:cover}#qsvcPublic .prodbody{padding:9px}#qsvcPublic h3{font-size:15px}#qsvcPublic p{font-size:12px}</style>
