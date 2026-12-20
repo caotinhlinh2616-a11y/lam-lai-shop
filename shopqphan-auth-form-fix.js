@@ -162,3 +162,53 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
   }catch(e){c.textContent='Lỗi: '+e.message;}
  };
 })();
+
+/* Inventory controls for real, unsold game accounts. */
+(function(){
+ const previous=adminPage;
+ adminPage=async function(pg,b){
+  await previous(pg,b);
+  if(pg!=='products'||!b?.classList.contains('active'))return;
+  const list=document.getElementById('qpList');if(!list)return;
+  const session=await qphanSession();if(!session||!list.isConnected)return;
+  async function request(path,method='GET',body){
+   const r=await fetch(QPHAN_BACKEND_URL+path,{method,headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+   const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Không thực hiện được.');return d;
+  }
+  try{
+   const {products}=await request('/admin/products');
+   if(!list.isConnected)return;
+   Array.from(list.children).forEach((row,i)=>{
+    const p=products[i];if(!p)return;
+    const btn=document.createElement('button');btn.className='btn';btn.textContent='Danh sách tài khoản';
+    btn.onclick=async()=>{
+     const c=document.getElementById('admincontent');if(!c)return;
+     const panel=document.createElement('div');panel.className='panel';panel.textContent='Đang tải...';c.prepend(panel);
+     const base='/admin/products/'+encodeURIComponent(p.id)+'/accounts';
+     function button(label,fn){const x=document.createElement('button');x.className='btn';x.textContent=label;x.onclick=fn;return x;}
+     async function show(){
+      try{
+       const {accounts}=await request(base);panel.replaceChildren();
+       const h=document.createElement('h3');h.textContent='Tài khoản: '+p.name;panel.append(h,button('Đóng',()=>panel.remove()));
+       if(!accounts.length){const t=document.createElement('p');t.textContent='Chưa có tài khoản.';panel.append(t);}
+       accounts.forEach(a=>{
+        const line=document.createElement('div');line.className='panel';
+        const label=document.createElement('p');label.textContent=a.game_username+' • '+(a.status==='available'?'Còn hàng':a.status);line.append(label);
+        if(a.status==='available'){
+         line.append(button('Sửa',()=>{
+          const form=document.createElement('div');form.innerHTML='<p>Tên đăng nhập</p><input class="field" name="u"><p>Mật khẩu mới</p><input class="field" name="pw" type="password" autocomplete="new-password"><p name="msg"></p>';
+          const u=form.querySelector('[name=u]'),pw=form.querySelector('[name=pw]');u.value=a.game_username;
+          form.append(button('Lưu',async()=>{try{await request(base+'/'+encodeURIComponent(a.id),'PATCH',{game_username:u.value,game_password:pw.value});await show();}catch(e){form.querySelector('[name=msg]').textContent=e.message;}}),button('Hủy',()=>form.remove()));line.append(form);
+         }),button('Xóa',async()=>{if(!confirm('Xóa tài khoản này khỏi kho?'))return;try{await request(base+'/'+encodeURIComponent(a.id),'DELETE');await show();}catch(e){alert(e.message);}}));
+        }
+        panel.append(line);
+       });
+      }catch(e){panel.textContent='Lỗi: '+e.message;panel.append(button('Đóng',()=>panel.remove()));}
+     }
+     await show();
+    };
+    row.append(btn);
+   });
+  }catch(e){console.error(e);}
+ };
+})();
