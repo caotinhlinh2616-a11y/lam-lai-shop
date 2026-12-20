@@ -681,9 +681,9 @@ input, textarea, select, [contenteditable="true"], .admin-editor, .admin-editor 
  };
  window.qsToggleAccount=function(id){const p=db.products.find(x=>x.id===id);if(!p)return;p.hidden=!p.hidden;save();productsView();qsAccounts(groupOf(p));};
  window.qsShowGroup=function(id){
-   const g=findGroup(id);if(!g)return;
-   const a=items(id).filter(p=>p.available&&!p.hidden);
-   modal(escHtml(g.name),'<p>'+escHtml(g.desc)+'</p>'+ (a.length?a.map(p=>'<section class="panel" style="margin:10px 0">'+image(p)+'<h3>'+escHtml(p.name)+'</h3><p>'+escHtml(p.desc)+'</p><b>'+cash(p.price)+'</b><p><button class="btn primary" onclick="closeModal();openCheckoutUI(\'single\','+p.id+')">Mua tài khoản</button></p></section>').join(''):'<p>Hiện chưa có tài khoản.</p>'));
+ const g=findGroup(id);if(!g)return;
+ const a=items(id).filter(p=>p.available&&!p.hidden);
+ modal(escHtml(g.name),'<p>'+escHtml(g.desc)+'</p>'+ (a.length?'<div class="qs-account-grid">'+a.map(p=>'<section class="panel">'+image(p)+'<h3>'+escHtml(p.name)+'</h3><p>'+escHtml(p.desc)+'</p><b>'+cash(p.price)+'</b><button class="btn primary" onclick="closeModal();openCheckoutUI(\'single\','+p.id+')">Mua tài khoản</button></section>').join('')+'</div>':'<p>Hiện chưa có tài khoản.</p>'));
  };
  productsView=function(){
    const host=document.getElementById('products');if(!host)return originalView();
@@ -726,4 +726,14 @@ body:has(.admin:not(.hidden):not([style*="display: none"])) .modal :is(input,tex
 #products .prodbody h3{font-size:15px!important;margin:3px 0!important;overflow-wrap:anywhere}
 #products .prodbody p{font-size:12px!important;margin:3px 0!important;overflow-wrap:anywhere}
 #products .prodbody button{font-size:13px!important;padding:8px 4px!important;min-height:34px!important;width:100%}
+</style>
+
+<style id="qs-account-grid-style">
+.qs-account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.qs-account-grid .panel{min-width:0;margin:0!important;padding:8px!important;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.qs-account-grid img,.qs-account-grid .qphan-product-placeholder{width:100%!important;height:clamp(75px,23vw,130px)!important;object-fit:cover}
+.qs-account-grid h3{font-size:14px!important;margin:2px 0!important;overflow-wrap:anywhere}
+.qs-account-grid p{font-size:12px!important;margin:0!important;overflow-wrap:anywhere}
+.qs-account-grid b{font-size:14px!important}
+.qs-account-grid button{width:100%;font-size:12px!important;min-height:32px!important;padding:6px 3px!important;margin-top:auto}
 </style>
