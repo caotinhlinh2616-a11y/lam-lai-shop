@@ -752,3 +752,25 @@ body:has(.admin:not(.hidden):not([style*="display: none"])) .modal :is(input,tex
  }
 })();
 </script>
+
+<script>
+(function(){
+function localDate(v){if(!v)return '';let d=new Date(v);if(!Number.isFinite(d.getTime()))return '';return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+window.editDiscountCoupon=function(i){
+ let c=db.coupons[i];if(!c)return;
+ let code=prompt('Mã giảm giá:',c.code);if(code===null)return;code=code.trim().toUpperCase();
+ if(!/^[A-Z0-9_-]+$/.test(code)||db.coupons.some((x,j)=>j!==i&&x.code===code))return toast('Mã không hợp lệ hoặc đã tồn tại.');
+ let type=prompt('Loại giảm: % hoặc VND',c.type==='fixed'?'VND':'%');if(type===null)return;type=type.trim().toUpperCase();if(type!=='%'&&type!=='VND')return toast('Loại giảm không hợp lệ.');
+ let value=prompt(type==='VND'?'Số tiền giảm (VNĐ):':'Phần trăm giảm (1–100):',String(type==='VND'?(c.amount||10000):(c.percent||10)));if(value===null)return;value=Number(value);if(!Number.isFinite(value)||value<1||(type==='%'&&(!Number.isInteger(value)||value>100)))return toast('Mức giảm không hợp lệ.');
+ let start=prompt('Ngày giờ bắt đầu (YYYY-MM-DDTHH:mm), trống = ngay:',localDate(c.startAt));if(start===null)return;
+ let end=prompt('Ngày giờ hết hạn (YYYY-MM-DDTHH:mm), trống = không giới hạn:',localDate(c.endAt));if(end===null)return;
+ let a=start?new Date(start):null,b=end?new Date(end):null;
+ if((a&&!Number.isFinite(a.getTime()))||(b&&!Number.isFinite(b.getTime()))||(a&&b&&b<=a))return toast('Thời gian không hợp lệ.');
+ Object.assign(c,{code,type:type==='VND'?'fixed':'percent',startAt:a?a.toISOString():'',endAt:b?b.toISOString():''});
+ if(type==='VND')c.amount=value;else c.percent=value;
+ save();adminPage('coupons',document.querySelectorAll('.side button')[4]);toast('Đã cập nhật mã giảm giá.');
+};
+const previous=adminPage;
+adminPage=function(pg,b){previous(pg,b);if(pg!=='coupons')return;let el=document.getElementById('admincontent');if(!el)return;el.querySelectorAll('button[onclick^="toggleCoupon("]').forEach(btn=>{let m=btn.getAttribute('onclick').match(/toggleCoupon\((\d+)\)/);if(!m)return;let edit=document.createElement('button');edit.className='rowbtn';edit.textContent='Sửa';edit.setAttribute('onclick','editDiscountCoupon('+m[1]+')');btn.before(edit,document.createTextNode(' '));});};
+})();
+</script>
