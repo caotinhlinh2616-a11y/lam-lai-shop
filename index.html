@@ -22,7 +22,7 @@ html,body{margin:0;min-height:100%;background:#fff;color:#222;font:15px Arial,sa
    let lastError;
    for(let attempt=0;attempt<3;attempt++){
     try{
-     const response=await fetch('./'+path+'?v=20261220-boost-admin-10',{cache:'no-store'});
+     const response=await fetch('./'+path+'?v=20261221-topup-copy-required-1',{cache:'no-store'});
      if(!response.ok)throw new Error(path+' (HTTP '+response.status+')');
      return await response.text();
     }catch(error){
