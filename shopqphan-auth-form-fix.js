@@ -117,3 +117,26 @@ function account(p){const box=document.createElement('div');box.className='panel
 }catch(e){c.textContent='Lỗi: '+e.message;}
 };
 })();
+/* Live read-only admin views */
+(function(){
+const previous=adminPage;
+const labels={topups:'Yêu cầu nạp',orders:'Đơn hàng',users:'Khách hàng'};
+adminPage=async function(pg,b){
+if(!labels[pg])return previous(pg,b);
+const c=document.getElementById('admincontent');if(!c)return;
+document.querySelectorAll('#adminroot .side button').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');
+c.textContent='Đang tải dữ liệu...';
+try{
+const session=await qphanSession();if(!session)throw Error('Vui lòng đăng nhập.');
+const r=await fetch(QPHAN_BACKEND_URL+'/admin/overview',{headers:{Authorization:'Bearer '+session.access_token}});
+const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Không tải được dữ liệu.');
+if(!c.isConnected||!b?.classList.contains('active'))return;
+const h=document.createElement('h3');h.textContent=labels[pg];c.replaceChildren(h);
+const rows=pg==='users'?d.users:pg==='orders'?d.orders:d.deposits;
+const cols=pg==='users'?[['Tên đăng nhập','username'],['Tên','display_name'],['Email','email'],['Vai trò','role']]:pg==='orders'?[['Sản phẩm','product_name'],['Khách','user_id'],['Số tiền','amount'],['Trạng thái','status'],['Ngày','created_at']]:[['Mã nạp','transfer_code'],['Khách','user_id'],['Số tiền','amount'],['Trạng thái','status'],['Ngày','created_at']];
+if(!rows?.length){const p=document.createElement('p');p.textContent='Chưa có dữ liệu.';c.append(p);return;}
+const wrap=document.createElement('div');wrap.className='tablewrap';const table=document.createElement('table');const head=table.insertRow();cols.forEach(([label])=>{const th=document.createElement('th');th.textContent=label;head.append(th)});
+rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=tr.insertCell();let v=row[key];if(key==='amount')v=Number(v).toLocaleString('vi-VN')+' đ';if(key==='created_at'&&v)v=new Date(v).toLocaleString('vi-VN');if(key==='user_id')v=d.users?.find(u=>u.id===v)?.username||v;td.textContent=String(v??'');});});wrap.append(table);c.append(wrap);
+}catch(e){c.textContent='Lỗi: '+e.message;}
+};
+})();
