@@ -228,6 +228,30 @@ app.post('/admin/products/:id/accounts', requireUser, requireAdmin, json, asyncR
   res.status(201).json({ success: true, account: data });
 }));
 
+// Inventory management: only unsold game accounts may be changed.
+app.get('/admin/products/:id/accounts', requireUser, requireAdmin, asyncRoute(async (req, res) => {
+  const { data, error } = await supabase.from('product_secrets').select('id,product_id,game_username,status,created_at').eq('product_id', req.params.id).order('created_at', { ascending: false });
+  if (error) throw error;
+  res.json({ success: true, accounts: data || [] });
+}));
+
+app.patch('/admin/products/:id/accounts/:accountId', requireUser, requireAdmin, json, asyncRoute(async (req, res) => {
+  const username = String(req.body?.game_username || '').trim();
+  const password = String(req.body?.game_password || '');
+  if (!username || !password) return res.status(400).json({ success: false, message: 'Thiếu tên hoặc mật khẩu game.' });
+  const { data, error } = await supabase.from('product_secrets').update({ game_username: username, game_password: password }).eq('product_id', req.params.id).eq('id', req.params.accountId).eq('status', 'available').select('id').maybeSingle();
+  if (error) throw error;
+  if (!data) return res.status(409).json({ success: false, message: 'Tài khoản không còn trong kho.' });
+  res.json({ success: true });
+}));
+
+app.delete('/admin/products/:id/accounts/:accountId', requireUser, requireAdmin, asyncRoute(async (req, res) => {
+  const { data, error } = await supabase.from('product_secrets').delete().eq('product_id', req.params.id).eq('id', req.params.accountId).eq('status', 'available').select('id').maybeSingle();
+  if (error) throw error;
+  if (!data) return res.status(409).json({ success: false, message: 'Tài khoản không còn trong kho.' });
+  res.json({ success: true });
+}));
+
 app.get('/me', requireUser, asyncRoute(async (req, res) => {
   const [{ data: profile, error: pErr }, { data: wallet, error: wErr }] = await Promise.all([
     supabase.from('profiles').select('id,username,display_name,email,role').eq('id', req.user.id).single(),
