@@ -325,8 +325,9 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
     const h=document.createElement('h3');h.textContent=p.name;
     const desc=document.createElement('p');desc.textContent=p.description||'';
     const price=document.createElement('p');price.className='price';price.textContent=Number(p.price).toLocaleString('vi-VN')+' đ';
-    const btn=document.createElement('button');btn.className='btn primary';btn.textContent='Mua ngay';btn.onclick=()=>window.qphanBuy(p.id);
-    if(p.image_url&&/^data:image\/(jpeg|png|webp);base64,/.test(p.image_url)){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name;img.style.cssText='width:100%;height:180px;object-fit:cover;border-radius:12px';card.append(img);}body.append(h,desc,price,btn);card.append(body);el.append(card);
+    const stock=document.createElement('p');stock.className='small';stock.textContent='Còn '+Number(p.available_accounts||0)+' tài khoản';
+    const btn=document.createElement('button');btn.className='btn primary';btn.textContent=Number(p.available_accounts||0)>0?'Mua ngay':'Hết hàng';btn.disabled=Number(p.available_accounts||0)<=0;btn.onclick=()=>window.qphanBuy(p.id);
+    if(p.image_url&&/^data:image\/(jpeg|png|webp);base64,/.test(p.image_url)){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name;img.style.cssText='width:100%;height:180px;object-fit:cover;border-radius:12px';card.append(img);}body.append(h,desc,price,stock,btn);card.append(body);el.append(card);
    }
   }catch(e){el.textContent=e.message;}
  };
