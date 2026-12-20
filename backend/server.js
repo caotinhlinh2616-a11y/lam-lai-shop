@@ -270,7 +270,10 @@ app.get('/admin/overview', requireUser, requireAdmin, asyncRoute(async (_req, re
     supabase.from('deposit_orders').select('id,user_id,amount,transfer_code,status,created_at,paid_at').order('created_at',{ascending:false})
   ]);
   for (const result of [users, orders, deposits]) if (result.error) throw result.error;
-  res.json({success:true, users:users.data||[], orders:orders.data||[], deposits:deposits.data||[]});
+  const {data: wallets, error: walletError} = await supabase.from('wallets').select('user_id,balance');
+  if (walletError) throw walletError;
+  const balances = new Map((wallets||[]).map(w => [w.user_id, w.balance]));
+  res.json({success:true, users:(users.data||[]).map(u=>({...u,balance:balances.get(u.id)??null})), orders:orders.data||[], deposits:deposits.data||[]});
 }));
 
 app.use((err, _req, res, _next) => {
