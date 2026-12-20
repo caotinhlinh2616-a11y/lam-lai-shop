@@ -300,6 +300,14 @@ app.delete('/admin/coupons/:id', requireUser, requireAdmin, asyncRoute(async(req
  if(error)throw error;res.json({success:true});
 }));
 
+
+app.post('/coupon-quote',requireUser,json,asyncRoute(async(req,res)=>{
+ const code=String(req.body?.code||'').trim().toUpperCase();
+ const {data,error}=await supabase.from('shop_coupons').select('percent,active,expires_at').eq('code',code).maybeSingle();
+ if(error)throw error;
+ if(!data||!data.active||(data.expires_at&&Date.parse(data.expires_at)<=Date.now()))return res.status(400).json({success:false,message:'Mã không hợp lệ hoặc hết hạn.'});
+ res.json({success:true,percent:data.percent});
+}));
 app.use((err, _req, res, _next) => {
   console.error('API error:', err?.message || err);
   res.status(500).json({ success: false, message: 'Lỗi máy chủ. Vui lòng thử lại sau.' });
