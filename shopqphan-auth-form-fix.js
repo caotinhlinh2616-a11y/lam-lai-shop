@@ -313,24 +313,42 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
 (function(){
  let products=[];
  window.productsView=async function(){
-  const el=document.getElementById('products');if(!el)return;
+  const host=document.getElementById('products');if(!host)return;
   try{
-   const r=await fetch(QPHAN_BACKEND_URL+'/products');const d=await r.json();if(!r.ok||!d.success)throw Error('Không tải được sản phẩm.');
+   const r=await fetch(QPHAN_BACKEND_URL+'/products',{cache:'no-store'});
+   const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Không tải được sản phẩm.');
    products=d.products||[];
-   if(!el.isConnected)return;
-   el.replaceChildren();
-   if(!products.length){el.textContent='Chưa có sản phẩm đang bán.';return;}
-   for(const p of products){
-    const card=document.createElement('article');card.className='card product';
-    const body=document.createElement('div');body.className='prodbody';
-    const h=document.createElement('h3');h.textContent=p.name;
-    const desc=document.createElement('p');desc.textContent=p.description||'';
-    const price=document.createElement('p');price.className='price';price.textContent=Number(p.price).toLocaleString('vi-VN')+' đ';
-    const stock=document.createElement('p');stock.className='small';stock.textContent='Còn '+Number(p.available_accounts||0)+' tài khoản';
-    const btn=document.createElement('button');btn.className='btn primary';btn.textContent=Number(p.available_accounts||0)>0?'Mua ngay':'Hết hàng';btn.disabled=Number(p.available_accounts||0)<=0;btn.onclick=()=>window.qphanBuy(p.id);
-    if(p.image_url&&/^data:image\/(jpeg|png|webp);base64,/.test(p.image_url)){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name;img.style.cssText='width:100%;height:180px;object-fit:cover;border-radius:12px';card.append(img);}body.append(h,desc,price,stock,btn);card.append(body);el.append(card);
-   }
-  }catch(e){el.textContent=e.message;}
+   if(!host.isConnected)return;
+   const search=(document.getElementById('search')?.value||'').toLowerCase().trim();
+   const category=document.getElementById('categoryFilter')?.value||'';
+   const min=Number(document.getElementById('minPrice')?.value||0);
+   const max=Number(document.getElementById('maxPrice')?.value||0);
+   let items=products.filter(p=>String(p.name||'').toLowerCase().includes(search)&&(!category||(p.category||'Play Together')===category)&&(!min||Number(p.price)>=min)&&(!max||Number(p.price)<=max));
+   const sort=document.getElementById('sort')?.value;
+   if(sort==='l')items.sort((a,b)=>Number(a.price)-Number(b.price));
+   if(sort==='h')items.sort((a,b)=>Number(b.price)-Number(a.price));
+   host.innerHTML=items.length?items.map(p=>{
+    const id=Number(p.id),stock=Number(p.available_accounts||0);
+    const photo=p.image_url||p.photo||'';
+    const tag=p.tag||'';
+    return `<article class="card product">
+     <div class="prodimg">${photo?`<img src="${esc(photo)}" alt="${esc(p.name)}" style="width:100%;height:165px;object-fit:cover">`:'<div class="qphan-product-placeholder"><span>✦</span><small>PLAY TOGETHER</small></div>'}</div>
+     <div class="prodbody">
+      <div class="prod-badges"><span class="prod-badge">${esc(p.category||'Play Together')}</span>${tag?`<span class="prod-badge ${tag==='HOT'?'hot':(['NEW','MỚI'].includes(String(tag).toUpperCase())?'new':'')}">${esc(tag)}</span>`:''}<span class="prod-badge">${stock>0?'CÒN HÀNG':'HẾT HÀNG'}</span></div>
+      <h3>${esc(p.name)}</h3><p>${esc(p.description||p.desc||'Tài khoản Play Together chất lượng.')}</p><div class="price">${cash(p.price)}</div>
+      <p class="small">Còn ${stock} tài khoản</p>
+      <div class="productfoot"><button class="btn ghost" onclick="qphanShowProduct(${id})">Xem acc</button><button class="btn primary" ${stock<=0?'disabled':''} onclick="qphanBuy(${id})">${stock>0?'Mua ngay':'Hết hàng'}</button></div>
+     </div></article>`;
+   }).join(''):'<div class="panel">Chưa có tài khoản đang mở bán.</div>';
+   if(typeof cartCount==='function')cartCount();
+  }catch(e){host.textContent=e.message||'Không tải được sản phẩm.';}
+ };
+ window.qphanShowProduct=function(id){
+  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
+  const stock=Number(p.available_accounts||0);
+  const safeName=esc(p.name||'');
+  const safeDesc=esc(p.description||'Tài khoản Play Together chất lượng.');
+  modal('Chi tiết tài khoản','<div class="panel"><h3>'+safeName+'</h3><p>'+safeDesc+'</p><p>Giá: <b>'+cash(p.price)+'</b></p><p>Tình trạng: <b>'+(stock>0?'Còn '+stock+' tài khoản':'Hết hàng')+'</b></p><p>Thông tin đăng nhập chỉ được cung cấp cho người mua sau khi đơn hàng được xác nhận.</p></div>');
  };
  window.qphanBuy=async function(id){
   const p=products.find(x=>x.id===id);if(!p)return;
