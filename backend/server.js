@@ -91,9 +91,19 @@ app.post('/auth-login', json, asyncRoute(async (req, res) => {
 app.get('/admin-check', requireUser, requireAdmin, (_req, res) => res.json({ success: true, isAdmin: true }));
 
 app.get('/products', asyncRoute(async (_req, res) => {
-  const { data, error } = await supabase.from('products').select('id,name,description,price,active,created_at,image_url').eq('active', true).order('created_at', { ascending: false });
+  const [{ data: products, error }, { data: inventory, error: inventoryError }] = await Promise.all([
+    supabase.from('products').select('id,name,description,price,active,created_at,image_url').eq('active', true).order('created_at', { ascending: false }),
+    supabase.from('product_secrets').select('product_id').eq('status', 'available').eq('is_hidden', false)
+  ]);
   if (error) throw error;
-  res.json({ success: true, products: data || [] });
+  if (inventoryError) throw inventoryError;
+  const counts = new Map();
+  for (const item of inventory || []) counts.set(item.product_id, (counts.get(item.product_id) || 0) + 1);
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, products: (products || []).map(product => ({
+    ...product,
+    available_accounts: counts.get(product.id) || 0
+  })) });
 }));
 
 app.post('/deposit', requireUser, json, asyncRoute(async (req, res) => {
