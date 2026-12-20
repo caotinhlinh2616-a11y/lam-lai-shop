@@ -307,3 +307,48 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
   }await show();
  };
 })();
+
+/* Live storefront: purchase from server inventory, never from demo data. */
+(function(){
+ let products=[];
+ window.productsView=async function(){
+  const el=document.getElementById('products');if(!el)return;
+  try{
+   const r=await fetch(QPHAN_BACKEND_URL+'/products');const d=await r.json();if(!r.ok||!d.success)throw Error('Không tải được sản phẩm.');
+   products=d.products||[];
+   if(!el.isConnected)return;
+   el.replaceChildren();
+   if(!products.length){el.textContent='Chưa có sản phẩm đang bán.';return;}
+   for(const p of products){
+    const card=document.createElement('article');card.className='card product';
+    const body=document.createElement('div');body.className='prodbody';
+    const h=document.createElement('h3');h.textContent=p.name;
+    const desc=document.createElement('p');desc.textContent=p.description||'';
+    const price=document.createElement('p');price.className='price';price.textContent=Number(p.price).toLocaleString('vi-VN')+' đ';
+    const btn=document.createElement('button');btn.className='btn primary';btn.textContent='Mua ngay';btn.onclick=()=>window.qphanBuy(p.id);
+    body.append(h,desc,price,btn);card.append(body);el.append(card);
+   }
+  }catch(e){el.textContent=e.message;}
+ };
+ window.qphanBuy=async function(id){
+  const p=products.find(x=>x.id===id);if(!p)return;
+  const session=await qphanSession();if(!session)return loginBox();
+  const code=prompt('Nhập mã giảm giá (bỏ trống nếu không có):','');if(code===null)return;
+  const headers={Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'};
+  const money=n=>Number(n).toLocaleString('vi-VN')+' đ';
+  try{
+   let total=Number(p.price);const coupon=code.trim().toUpperCase();
+   if(coupon){
+    const r=await fetch(QPHAN_BACKEND_URL+'/coupon-quote',{method:'POST',headers,body:JSON.stringify({code:coupon})});
+    const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Mã không hợp lệ.');
+    total-=Math.floor(total*Number(d.percent)/100);
+   }
+   if(!confirm('Mua '+p.name+' với giá '+money(total)+'?'))return;
+   const r=await fetch(QPHAN_BACKEND_URL+'/purchase',{method:'POST',headers,body:JSON.stringify({product_id:id,coupon})});
+   const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Mua không thành công.');
+   const o=d.order||{};
+   modal('Mua thành công','<p>Tài khoản game: <b>'+esc(String(o.game_username||''))+'</b></p><p>Mật khẩu: <b>'+esc(String(o.game_password||''))+'</b></p><p>Số dư: '+money(o.balance)+'</p>');
+   window.productsView();
+  }catch(e){toast(e.message||'Không mua được.');}
+ };
+})();
