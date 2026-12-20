@@ -91,7 +91,7 @@ app.post('/auth-login', json, asyncRoute(async (req, res) => {
 app.get('/admin-check', requireUser, requireAdmin, (_req, res) => res.json({ success: true, isAdmin: true }));
 
 app.get('/products', asyncRoute(async (_req, res) => {
-  const { data, error } = await supabase.from('products').select('id,name,description,price,active,created_at').eq('active', true).order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('products').select('id,name,description,price,active,created_at,image_url').eq('active', true).order('created_at', { ascending: false });
   if (error) throw error;
   res.json({ success: true, products: data || [] });
 }));
@@ -177,7 +177,7 @@ app.post('/purchase', requireUser, json, asyncRoute(async (req, res) => {
 }));
 
 app.get('/admin/products', requireUser, requireAdmin, asyncRoute(async (_req, res) => {
-  const { data, error } = await supabase.from('products').select('id,name,description,price,active,created_at').order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('products').select('id,name,description,price,active,created_at,image_url').order('created_at', { ascending: false });
   if (error) throw error;
   const products = await Promise.all((data || []).map(async product => {
     const { count, error: countError } = await supabase.from('product_secrets').select('id', { count: 'exact', head: true }).eq('product_id', product.id).eq('status', 'available');
@@ -192,13 +192,16 @@ app.post('/admin/products', requireUser, requireAdmin, json, asyncRoute(async (r
   const price = Number(req.body?.price);
   const description = String(req.body?.description || '');
   if (!name || !Number.isSafeInteger(price) || price < 0) return res.status(400).json({ success: false, message: 'Tên hoặc giá sản phẩm không hợp lệ.' });
-  const { data, error } = await supabase.from('products').insert({ name, price, description, active: true }).select().single();
+  const image_url=String(req.body?.image_url||'');
+  if(image_url && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image_url)) return res.status(400).json({success:false,message:'Ảnh không hợp lệ.'});
+  const { data, error } = await supabase.from('products').insert({ name, price, description, active: true, image_url }).select().single();
   if (error) throw error;
   res.status(201).json({ success: true, product: data });
 }));
 
 app.patch('/admin/products/:id', requireUser, requireAdmin, json, asyncRoute(async (req, res) => {
   const patch = {};
+  if(typeof req.body?.image_url==='string'){const v=req.body.image_url;if(v&&!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v))return res.status(400).json({success:false,message:'Ảnh không hợp lệ.'});patch.image_url=v;}
   if (typeof req.body?.name === 'string') patch.name = req.body.name.trim();
   if (typeof req.body?.description === 'string') patch.description = req.body.description;
   if (req.body?.price !== undefined) {
