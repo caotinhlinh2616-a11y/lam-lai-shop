@@ -547,6 +547,11 @@ function clearCheckoutCoupon(){
 }
 function completeCheckoutUI(){
   const d=window.__checkoutDraft;if(!d)return;
+  const entered=(document.getElementById('checkoutCoupon')?.value||'').trim().toUpperCase();
+  if(entered!==d.code){
+    if(entered){applyCheckoutCoupon();return;}
+    d.code='';d.coupon=null;renderCheckoutUI('Đã bỏ mã. Vui lòng xác nhận thanh toán.');return;
+  }
   const u=me();if(!u)return loginBox();
   const subtotal=d.items.reduce((n,p)=>n+Number(p.price||0),0);
   if(d.coupon){const live=(db.coupons||[]).find(x=>x.code===d.coupon.code);if(!live||!couponUsable(live)){d.coupon=null;d.code='';return renderCheckoutUI('Mã đã hết hiệu lực. Vui lòng kiểm tra lại.');}d.coupon=live;}
