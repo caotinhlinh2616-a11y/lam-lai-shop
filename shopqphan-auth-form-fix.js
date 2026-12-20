@@ -352,3 +352,6 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
   }catch(e){toast(e.message||'Không mua được.');}
  };
 })();
+
+// Render live inventory after the storefront overrides are installed.
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>window.productsView()); else window.productsView();
