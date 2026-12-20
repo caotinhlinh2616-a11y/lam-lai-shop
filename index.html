@@ -5,27 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>ShopQPhan</title>
-<style>body{margin:0;background:#071a31;color:#edf7ff;font:15px Arial,sans-serif;min-height:100vh;display:grid;place-items:center}.loading{padding:22px;text-align:center}</style>
+<style>
+body{margin:0;background:#071a31;color:#edf7ff;font:15px Arial,sans-serif;min-height:100vh;display:grid;place-items:center}
+.loading{padding:22px;text-align:center;max-width:560px;line-height:1.6}
+</style>
 </head>
 <body>
 <div class="loading" id="loading">Đang tải cửa hàng ShopQPhan…</div>
 <script>
 (async()=>{
+ const status=document.getElementById('loading');
  try{
   const paths=Array.from({length:22},(_,i)=>'shopqphan-source/part-'+String(i+1).padStart(2,'0')+'.txt');
-  const parts=await Promise.all(paths.map(async path=>{
-   const response=await fetch('./'+path,{cache:'no-store'});
-   if(!response.ok)throw new Error('Không tải được '+path);
-   return response.text();
-  }));
+  const parts=[];
+  for(let i=0;i<paths.length;i++){
+   const path=paths[i];
+   let response=null;
+   for(let attempt=0;attempt<3;attempt++){
+    try{
+     response=await fetch('./'+path+'?v=20261220-cleaned-2',{cache:'no-store'});
+     if(response.ok)break;
+    }catch(error){}
+    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
+   }
+   if(!response||!response.ok)throw new Error('Không tải được '+path+' (HTTP '+(response?.status||'mạng')+')');
+   parts.push(await response.text());
+   status.textContent='Đang tải cửa hàng ShopQPhan… '+(i+1)+'/22';
+  }
   const html=parts.join('');
-  if(!html.includes('id="products"')||/openMysteryBagPage|mysteryBags|qphanMystery|Túi mù|túi mù/i.test(html))throw new Error('Bản cửa hàng chưa hợp lệ');
+  if(!/<[^>]+id=["']products["']/i.test(html))throw new Error('Thiếu khu vực trưng bày sản phẩm trong mã nguồn.');
+  if(/openMysteryBagPage|mysteryBags|qphanMystery|Túi mù|túi mù/i.test(html))throw new Error('Mã nguồn vẫn còn thành phần túi mù chưa được gỡ.');
   document.open();
   document.write(html);
   document.close();
  }catch(error){
-  document.getElementById('loading').textContent='Không tải được cửa hàng. Vui lòng tải lại trang.';
-  console.error(error);
+  status.textContent='Cửa hàng chưa tải được: '+(error.message||'Lỗi không xác định')+'. Vui lòng tải lại trang.';
+  console.error('ShopQPhan loader:',error);
  }
 })();
 </script>
