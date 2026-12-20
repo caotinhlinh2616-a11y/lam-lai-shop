@@ -212,3 +212,39 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
   }catch(e){console.error(e);}
  };
 })();
+
+/* Customer and sales summaries from live administration data. */
+(function(){
+ const previous=adminPage;
+ adminPage=async function(pg,b){
+  if(pg!=='users'&&pg!=='home')return previous(pg,b);
+  await previous(pg,b);
+  const c=document.getElementById('admincontent');
+  if(!c||!b?.classList.contains('active'))return;
+  try{
+   const session=await qphanSession();if(!session)return;
+   const r=await fetch(QPHAN_BACKEND_URL+'/admin/overview',{headers:{Authorization:'Bearer '+session.access_token}});
+   const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Không tải được dữ liệu.');
+   if(!c.isConnected||!b.classList.contains('active'))return;
+   const users=d.users||[],orders=d.orders||[];
+   const money=n=>Number(n||0).toLocaleString('vi-VN')+' đ';
+   if(pg==='home'){
+    const paid=orders.filter(o=>['paid','completed','success','delivered'].includes(String(o.status).toLowerCase()));
+    const panel=document.createElement('div');panel.className='panel';
+    panel.textContent='Doanh thu đơn hoàn tất: '+money(paid.reduce((n,o)=>n+Number(o.amount||0),0));
+    c.append(panel);return;
+   }
+   const h=document.createElement('h3');h.textContent='Khách hàng';
+   c.replaceChildren(h);
+   if(!users.length){c.append(document.createTextNode('Chưa có khách hàng.'));return;}
+   for(const u of users){
+    const p=document.createElement('div');p.className='panel';
+    const title=document.createElement('b');title.textContent=u.username||u.display_name||u.email;
+    p.append(title);
+    for(const line of ['Tên: '+(u.display_name||'—'),'Email: '+(u.email||'—'),'Vai trò: '+(u.role||'customer'),'Số dư: '+(u.balance==null?'Chưa có ví':money(u.balance)),'Số đơn: '+orders.filter(o=>o.user_id===u.id).length]){
+     const t=document.createElement('p');t.textContent=line;p.append(t);
+    }c.append(p);
+   }
+  }catch(e){console.error(e);}
+ };
+})();
