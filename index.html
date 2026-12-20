@@ -32,7 +32,7 @@ body{margin:0;background:#071a31;color:#edf7ff;font:15px Arial,sans-serif;min-he
    parts.push(await response.text());
    status.textContent='Đang tải cửa hàng ShopQPhan… '+(i+1)+'/22';
   }
-  const html=parts.join('');
+  const html=parts.join('').replace('shopqphan-auth-form-fix.js?v=20261220-0125','shopqphan-auth-form-fix.js?v=20261220-0126');
   if(!/<[^>]+id=["']products["']/i.test(html))throw new Error('Thiếu khu vực trưng bày sản phẩm trong mã nguồn.');
   if(/openMysteryBagPage|mysteryBags|qphanMystery|Túi mù|túi mù/i.test(html))throw new Error('Mã nguồn vẫn còn thành phần túi mù chưa được gỡ.');
   document.open();
