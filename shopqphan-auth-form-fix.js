@@ -140,3 +140,25 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
 }catch(e){c.textContent='Lỗi: '+e.message;}
 };
 })();
+
+/* Live admin dashboard: real data only. */
+(function(){
+ const previous=adminPage;
+ adminPage=async function(pg,b){
+  if(pg!=='home')return previous(pg,b);
+  const c=document.getElementById('admincontent');if(!c)return;
+  document.querySelectorAll('#adminroot .side button').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');
+  c.textContent='Đang tải tổng quan...';
+  try{
+   const session=await qphanSession();if(!session)throw Error('Vui lòng đăng nhập.');
+   const get=async path=>{const r=await fetch(QPHAN_BACKEND_URL+path,{headers:{Authorization:'Bearer '+session.access_token}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Không tải được dữ liệu.');return d;};
+   const [p,d]=await Promise.all([get('/admin/products'),get('/admin/overview')]);
+   if(!c.isConnected||!b?.classList.contains('active'))return;
+   const dash=document.createElement('div');dash.className='dash';
+   const products=p.products||[], orders=d.orders||[], deposits=d.deposits||[];
+   const metrics=[['Sản phẩm đang bán',products.filter(x=>x.active).length],['Tài khoản còn',products.reduce((n,x)=>n+Number(x.available_accounts||0),0)],['Khách hàng',(d.users||[]).length],['Đơn hàng',orders.length],['Nạp tiền chờ xử lý',deposits.filter(x=>x.status==='pending').length]];
+   for(const [label,value] of metrics){const panel=document.createElement('div');panel.className='panel';const span=document.createElement('span');span.textContent=label;const count=document.createElement('b');count.textContent=String(value);panel.append(span,count);dash.append(panel);}
+   const note=document.createElement('div');note.className='panel';note.textContent='Tổng quan dữ liệu thật từ máy chủ.';c.replaceChildren(dash,note);
+  }catch(e){c.textContent='Lỗi: '+e.message;}
+ };
+})();
