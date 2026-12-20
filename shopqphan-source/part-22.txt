@@ -766,11 +766,12 @@ window.editDiscountCoupon=function(i){
  let end=prompt('Ngày giờ hết hạn (YYYY-MM-DDTHH:mm), trống = không giới hạn:',localDate(c.endAt));if(end===null)return;
  let a=start?new Date(start):null,b=end?new Date(end):null;
  if((a&&!Number.isFinite(a.getTime()))||(b&&!Number.isFinite(b.getTime()))||(a&&b&&b<=a))return toast('Thời gian không hợp lệ.');
- Object.assign(c,{code,type:type==='VND'?'fixed':'percent',startAt:a?a.toISOString():'',endAt:b?b.toISOString():''});
+ let limit=prompt('Số lượt sử dụng tối đa (0 = không giới hạn):',String(c.limit||0));if(limit===null)return;limit=Number(limit);if(!Number.isSafeInteger(limit)||limit<0)return toast('Số lượt không hợp lệ.');
+ Object.assign(c,{code,type:type==='VND'?'fixed':'percent',startAt:a?a.toISOString():'',endAt:b?b.toISOString():'',limit});
  if(type==='VND')c.amount=value;else c.percent=value;
  save();adminPage('coupons',document.querySelectorAll('.side button')[4]);toast('Đã cập nhật mã giảm giá.');
 };
 const previous=adminPage;
-adminPage=function(pg,b){previous(pg,b);if(pg!=='coupons')return;let el=document.getElementById('admincontent');if(!el)return;el.querySelectorAll('button[onclick^="toggleCoupon("]').forEach(btn=>{let m=btn.getAttribute('onclick').match(/toggleCoupon\((\d+)\)/);if(!m)return;let edit=document.createElement('button');edit.className='rowbtn';edit.textContent='Sửa';edit.setAttribute('onclick','editDiscountCoupon('+m[1]+')');btn.before(edit,document.createTextNode(' '));});};
+adminPage=function(pg,b){previous(pg,b);if(pg!=='coupons')return;let el=document.getElementById('admincontent');if(!el)return;el.querySelectorAll('button[onclick^="toggleCoupon("]').forEach(btn=>{let m=btn.getAttribute('onclick').match(/toggleCoupon\((\d+)\)/);if(!m)return;let edit=document.createElement('button');edit.className='rowbtn';edit.textContent='Sửa';edit.setAttribute('onclick','editDiscountCoupon('+m[1]+')');btn.before(edit,document.createTextNode(' '));let c=db.coupons[Number(m[1])];if(c){let info=document.createElement('span');info.textContent=' Đã dùng: '+(c.used||0)+' / '+(c.limit||'∞')+' ';btn.before(info);}});};
 })();
 </script>
