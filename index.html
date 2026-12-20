@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex">
 <title>ShopQPhan</title>
 <style>
-html,body{margin:0;min-height:100%;background:#fff;color:#222;font:15px Arial,sans-serif}
+html,body{margin:0;min-height:100%;background:#0b1420;color:#dce7f5;font:15px Arial,sans-serif}
 #loading{padding:18px;text-align:center;line-height:1.6}
-#error{max-width:560px;margin:20px auto;padding:16px;color:#9b1c1c;text-align:center}
+#error{max-width:560px;margin:20px auto;padding:16px;color:#ffb4b4;text-align:center}
 </style>
 </head>
 <body>
@@ -35,8 +35,13 @@ html,body{margin:0;min-height:100%;background:#fff;color:#222;font:15px Arial,sa
   const html=parts.join('').replace('shopqphan-auth-form-fix.js?v=20261220-0129','shopqphan-auth-form-fix.js?v=20261220-0126');
   if(!/<[^>]+id=["']products["']/i.test(html))throw new Error('Thiếu khu vực trưng bày sản phẩm trong mã nguồn.');
 
+  // Keep the base layout hidden until its theme and UI scripts have initialized.
+  // Preserve all existing markup and scripts; do not remove shared components.
+  const bootStyle='<style id="qphan-boot-style">html{background:#0b1420!important}body{opacity:0!important}</style>';
+  const reveal='<script>(function(){var done=false;function show(){if(done)return;done=true;var s=document.getElementById("qphan-boot-style");if(s)s.remove();}if(document.readyState==="complete")show();else window.addEventListener("load",show,{once:true});setTimeout(show,8000);})();<\/script>';
+  const readyHtml=html.replace(/<head([^>]*)>/i,'<head$1>'+bootStyle+reveal);
   document.open();
-  document.write(html);
+  document.write(readyHtml);
   document.close();
  }catch(error){
   console.error('ShopQPhan loader:',error);
