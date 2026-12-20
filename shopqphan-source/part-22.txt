@@ -413,7 +413,7 @@ async function sendTopup(){
 })();
 </script>
 
-\n</body></html>
+</body></html>
 
 <!-- ShopQPhan 3.95: centered wheel labels, eligible-slice alignment, prize congratulations modal. -->
 
@@ -619,9 +619,15 @@ input, textarea, select, [contenteditable="true"], .admin-editor, .admin-editor 
    const c=document.getElementById('admincontent'); if(!c)return;
    c.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Quản lý tài khoản</h3><button class="btn primary" onclick="qsGroupForm()">＋ Thêm sản phẩm trưng bày</button></div>'+
    allGroups().map((g,i)=>'<section class="panel" style="margin:12px 0"><h3>'+escHtml(g.name)+'</h3><p>'+escHtml(g.desc)+'</p><p>'+items(g.id).length+' tài khoản</p>'+
-   btn('＋ Thêm tài khoản','qsAccountForm',g.id)+ ' '+btn('Quản lý tài khoản','qsAccounts',g.id)+' '+btn('Sửa trưng bày','qsGroupForm',g.id)+'</section>').join('');
+   btn('＋ Thêm tài khoản','qsAccountForm',g.id)+ ' '+btn('Quản lý tài khoản','qsAccounts',g.id)+' '+btn('Sửa trưng bày','qsGroupForm',g.id)+' '+btn(g.hidden?'Hiện trưng bày':'Ẩn trưng bày','qsToggleGroup',g.id)+'</section>').join('');
  }
  window.qsAdminList=adminList;
+ window.qsToggleGroup=function(id){
+ const g=findGroup(id);if(!g)return;
+ let saved=groups().find(x=>x.id===id);
+ if(!saved){saved={...g};groups().push(saved);}
+ saved.hidden=!saved.hidden;save();productsView();adminList();
+ };
  adminPage=function(pg,b){
    if(pg==='products'||pg==='showcase'){
      document.querySelectorAll('.side button').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');
@@ -645,7 +651,7 @@ input, textarea, select, [contenteditable="true"], .admin-editor, .admin-editor 
    const name=val('qsName');if(!name)return toast('Nhập tên sản phẩm.');
    const old=editingGroup?findGroup(editingGroup):null;
    const id=editingGroup||('showcase:'+Date.now());
-   const g={id,name,desc:val('qsDesc'),photo:photoDraft};
+   const g={id,name,desc:val('qsDesc'),photo:photoDraft,hidden:!!old?.hidden};
    const idx=groups().findIndex(x=>x.id===id);if(idx<0)groups().push(g);else groups()[idx]=g;
    if(old&&old.legacy)items(id).forEach(p=>{p.showcaseId=id;p.groupName=name;});
    save();productsView();adminList();toast('Đã lưu trưng bày.');
@@ -684,7 +690,7 @@ input, textarea, select, [contenteditable="true"], .admin-editor, .admin-editor 
    const q=(document.getElementById('search')?.value||'').toLowerCase().trim();
    const cat=document.getElementById('categoryFilter')?.value||'';
    const min=Number(document.getElementById('minPrice')?.value||0),max=Number(document.getElementById('maxPrice')?.value||0);
-   let list=allGroups().filter(g=>String(g.name).toLowerCase().includes(q));
+   let list=allGroups().filter(g=>!g.hidden).filter(g=>String(g.name).toLowerCase().includes(q));
    list=list.filter(g=>{const a=items(g.id).filter(p=>p.available&&!p.hidden);return a.length&&a.some(p=>(!cat||(p.category||'Play Together')===cat)&&(!min||p.price>=min)&&(!max||p.price<=max));});
    host.innerHTML=list.length?list.map(g=>'<article class="card product"><div class="prodimg">'+image(g)+'</div><div class="prodbody"><h3>'+escHtml(g.name)+'</h3><p class="muted">'+escHtml(g.desc)+'</p><button class="btn primary" onclick="qsShowGroup('+escHtml(JSON.stringify(g.id))+')">Xem tài khoản</button></div></article>').join(''):'<div class="panel">Chưa có sản phẩm trưng bày phù hợp.</div>';
  };
@@ -709,4 +715,15 @@ input, textarea, select, [contenteditable="true"], .admin-editor, .admin-editor 
 body:has(.admin:not(.hidden):not([style*="display: none"])) .modal{background:#141414!important;color:#f5f5f5!important;color-scheme:dark}
 body:has(.admin:not(.hidden):not([style*="display: none"])) .modal :is(p,label,h1,h2,h3,small,.small,.muted,.notice){color:#eee!important}
 body:has(.admin:not(.hidden):not([style*="display: none"])) .modal :is(input,textarea,select,.field,button,.tab){background:#222!important;color:#fff!important;border-color:#555!important}
+</style>
+
+<style id="qphan-showcase-compact">
+#products{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+#products .product{min-width:0!important;overflow:hidden}
+#products .prodimg{height:clamp(90px,27vw,160px)!important;overflow:hidden}
+#products .prodimg img{width:100%!important;height:100%!important;object-fit:cover!important}
+#products .prodbody{padding:9px!important;gap:5px!important}
+#products .prodbody h3{font-size:15px!important;margin:3px 0!important;overflow-wrap:anywhere}
+#products .prodbody p{font-size:12px!important;margin:3px 0!important;overflow-wrap:anywhere}
+#products .prodbody button{font-size:13px!important;padding:8px 4px!important;min-height:34px!important;width:100%}
 </style>
