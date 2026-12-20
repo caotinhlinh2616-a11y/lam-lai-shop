@@ -612,7 +612,7 @@ input, textarea, select, [contenteditable="true"], .admin-editor, .admin-editor 
  }
  const items=id=>(db.products||[]).filter(p=>groupOf(p)===id);
  const findGroup=id=>allGroups().find(g=>g.id===id);
- let editingGroup=null,editingAccount=null,photoDraft='';
+ let editingGroup=null,editingAccount=null,photoDraft='',photoRead=0;
  function image(p){return p.photo?'<img src="'+escHtml(p.photo)+'" alt="" style="width:100%;height:190px;object-fit:cover">':'<div class="qphan-product-placeholder">🎮</div>';}
  function btn(label,fn,id){return '<button class="btn ghost" onclick="'+fn+'('+escHtml(JSON.stringify(id))+')">'+label+'</button>';}
  function adminList(){
@@ -638,8 +638,8 @@ input, textarea, select, [contenteditable="true"], .admin-editor, .admin-editor 
  function photoInput(){
    return '<div class="formrow"><label>Ảnh</label><input class="field" type="file" accept="image/*" onchange="qsPhoto(event)"><img id="qsPreview" class="image-preview" '+(photoDraft?'src="'+escHtml(photoDraft)+'"':'style="display:none"')+'><button class="rowbtn" onclick="qsClearPhoto()">Bỏ ảnh</button></div>';
  }
- window.qsPhoto=function(e){const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')||f.size>3*1024*1024)return toast('Chọn ảnh tối đa 3 MB.');const reader=new FileReader();reader.onload=()=>{photoDraft=reader.result;const el=document.getElementById('qsPreview');if(el){el.src=photoDraft;el.style.display='block';}};reader.readAsDataURL(f);};
- window.qsClearPhoto=function(){photoDraft='';const el=document.getElementById('qsPreview');if(el){el.removeAttribute('src');el.style.display='none';}};
+ window.qsPhoto=function(e){const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')||f.size>3*1024*1024)return toast('Chọn ảnh tối đa 3 MB.');const token=++photoRead;const reader=new FileReader();const form=e.target.closest('.admin-editor');const buttons=form?[...form.querySelectorAll('button[onclick*="qsSave"]')]:[];buttons.forEach(b=>b.disabled=true);reader.onerror=()=>{buttons.forEach(b=>b.disabled=false);toast('Không đọc được ảnh. Chọn lại ảnh.');};reader.onload=()=>{if(token!==photoRead)return;buttons.forEach(b=>b.disabled=false);photoDraft=reader.result;const el=document.getElementById('qsPreview');if(el){el.src=photoDraft;el.style.display='block';}};reader.readAsDataURL(f);};
+ window.qsClearPhoto=function(){photoRead++;photoDraft='';document.querySelectorAll('.admin-editor button[onclick*="qsSave"]').forEach(b=>b.disabled=false);const el=document.getElementById('qsPreview');if(el){el.removeAttribute('src');el.style.display='none';}};
  const field=(id,label,value='',type='text')=>'<div class="formrow"><label>'+label+'</label><input class="field" id="'+id+'" type="'+type+'" value="'+escHtml(value)+'"></div>';
  const desc=v=>'<div class="formrow"><label>Mô tả sản phẩm</label><textarea class="field" id="qsDesc" rows="4">'+escHtml(v)+'</textarea></div>';
  const val=id=>document.getElementById(id)?.value.trim()||'';
@@ -692,7 +692,7 @@ input, textarea, select, [contenteditable="true"], .admin-editor, .admin-editor 
    const min=Number(document.getElementById('minPrice')?.value||0),max=Number(document.getElementById('maxPrice')?.value||0);
    let list=allGroups().filter(g=>!g.hidden).filter(g=>String(g.name).toLowerCase().includes(q));
    list=list.filter(g=>{const a=items(g.id).filter(p=>p.available&&!p.hidden);return a.length&&a.some(p=>(!cat||(p.category||'Play Together')===cat)&&(!min||p.price>=min)&&(!max||p.price<=max));});
-   host.innerHTML=list.length?list.map(g=>'<article class="card product"><div class="prodimg">'+image(g)+'</div><div class="prodbody"><h3>'+escHtml(g.name)+'</h3><p class="muted">'+escHtml(g.desc)+'</p><button class="btn primary" onclick="qsShowGroup('+escHtml(JSON.stringify(g.id))+')">Xem tài khoản</button></div></article>').join(''):'<div class="panel">Chưa có sản phẩm trưng bày phù hợp.</div>';
+   host.innerHTML=list.length?list.map(g=>'<article class="card product"><div class="prodimg">'+image({...g,photo:g.photo||items(g.id).find(p=>p.available&&!p.hidden&&p.photo)?.photo||''})+'</div><div class="prodbody"><h3>'+escHtml(g.name)+'</h3><p class="muted">'+escHtml(g.desc)+'</p><button class="btn primary" onclick="qsShowGroup('+escHtml(JSON.stringify(g.id))+')">Xem tài khoản</button></div></article>').join(''):'<div class="panel">Chưa có sản phẩm trưng bày phù hợp.</div>';
  };
  if(document.getElementById('products'))productsView();
 })();
