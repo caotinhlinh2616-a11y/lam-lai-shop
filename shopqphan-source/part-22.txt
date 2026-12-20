@@ -623,3 +623,23 @@ el.innerHTML='';for(const g of gs){let items=db.products.filter(p=>key(p)===g.na
 productsView();
 })();
 </script>
+
+<script id="qphan-account-list-fix">
+(function(){
+ const originalToggle=window.toggleProduct;
+ window.toggleProduct=function(id){
+  const p=db.products.find(x=>x.id===id);if(!p)return;
+  const hide=!qphanProductIsHidden(p);
+  p.hidden=hide;p.isHidden=hide;p.visible=!hide;
+  if(['hidden','Đã ẩn','Đang ẩn'].includes(p.status))p.status=hide?'hidden':'visible';
+  save();productsView();adminPage('products',document.querySelectorAll('.side button')[1]);
+  toast(hide?'Đã ẩn tài khoản.':'Đã hiện tài khoản.');
+ };
+ window.openProductDetail=function(groupKey){
+  const items=db.products.filter(p=>p.available&&!qphanProductIsHidden(p)&&String(p.groupName||p.name||'').trim()===groupKey);
+  if(!items.length)return toast('Sản phẩm này hiện không còn hàng.');
+  modal('Danh sách tài khoản · '+groupKey,`<div><h3>${esc(groupKey)}</h3><p>Có ${items.length} tài khoản đang mở bán.</p><div class="account-list">${items.map(p=>`<div class="account-row"><div style="min-width:0;flex:1">${p.photo?`<img src="${esc(p.photo)}" alt="" style="width:100%;max-width:180px;max-height:130px;object-fit:cover;border-radius:8px">`:''}<h4>${esc(p.name)}</h4><p>${esc(p.desc||'')}</p><b class="price">${cash(p.price)}</b></div><button class="btn primary" data-buy="${Number(p.id)}">Mua</button></div>`).join('')}</div></div>`);
+  document.querySelectorAll('#mbody [data-buy]').forEach(b=>b.onclick=()=>{closeModal();buy(Number(b.dataset.buy));});
+ };
+})();
+</script>
