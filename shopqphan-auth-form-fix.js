@@ -274,3 +274,36 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
  style.textContent='@media(max-width:700px){#adminroot .adminlayout{display:flex!important;flex-direction:column!important;gap:12px!important}#adminroot .side{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:6px!important;position:static!important;width:100%!important}#adminroot .side button{width:auto!important;flex:1 1 42%!important;white-space:normal!important;text-align:center!important}#adminroot #admincontent{min-width:0!important;width:100%!important}#adminroot .adminwrap{padding:12px!important}#adminroot .tablewrap{overflow-x:auto!important}}';
  document.head.append(style);
 })();
+
+/* Live coupon management */
+(function(){
+ const previous=adminPage;
+ adminPage=async function(pg,b){
+  if(pg!=='coupons')return previous(pg,b);
+  const c=document.getElementById('admincontent');if(!c)return;
+  document.querySelectorAll('#adminroot .side button').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');
+  const session=await qphanSession();if(!session){c.textContent='Vui lòng đăng nhập.';return;}
+  async function req(path,method='GET',body){
+   const r=await fetch(QPHAN_BACKEND_URL+'/admin/coupons'+path,{method,headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+   const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Có lỗi.');return d;
+  }
+  async function show(){
+   c.textContent='Đang tải...';
+   try{
+    const {coupons}=await req('');if(!c.isConnected||!b?.classList.contains('active'))return;
+    c.innerHTML='<h3>Mã giảm giá</h3><div class="panel"><p>Mã giảm giá</p><input class="field" id="qcCode" placeholder="VD: SALE10"><p>Phần trăm giảm</p><input class="field" id="qcPct" type="number" min="1" max="100"><p>Hạn dùng (không bắt buộc)</p><input class="field" id="qcExp" type="datetime-local"><button class="btn primary" id="qcAdd">Tạo mã</button><p id="qcMsg"></p></div><div id="qcList"></div>';
+    const el=id=>c.querySelector('#'+id);
+    el('qcAdd').onclick=async()=>{try{el('qcAdd').disabled=true;const date=el('qcExp').value;await req('','POST',{code:el('qcCode').value,percent:Number(el('qcPct').value),expires_at:date?new Date(date).toISOString():null});await show();}catch(e){el('qcMsg').textContent=e.message;el('qcAdd').disabled=false;}};
+    const list=el('qcList');
+    if(!coupons.length)list.textContent='Chưa có mã giảm giá.';
+    for(const x of coupons){
+     const p=document.createElement('div');p.className='panel';
+     const t=document.createElement('p');t.textContent=x.code+' • '+x.percent+'% • '+(x.active?'Đang bật':'Đã tắt')+(x.expires_at?' • Hạn: '+new Date(x.expires_at).toLocaleString('vi-VN'):'');p.append(t);
+     function btn(label,fn){const z=document.createElement('button');z.className='btn';z.textContent=label;z.onclick=async()=>{try{await fn();await show();}catch(e){alert(e.message);}};p.append(z);}
+     btn(x.active?'Tắt':'Bật',()=>req('/'+x.id,'PATCH',{active:!x.active}));
+     btn('Xóa',async()=>{if(confirm('Xóa mã này?'))await req('/'+x.id,'DELETE');});list.append(p);
+    }
+   }catch(e){c.textContent='Lỗi: '+e.message;}
+  }await show();
+ };
+})();
