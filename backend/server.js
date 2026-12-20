@@ -111,7 +111,33 @@ app.post('/deposit', requireUser, json, asyncRoute(async (req, res) => {
   if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 50000000) {
     return res.status(400).json({ success: false, message: 'Số tiền nạp phải từ 1.000đ đến 50.000.000đ.' });
   }
-  const transferCode = 'QP' + crypto.randomBytes(6).toString('hex').toUpperCase();
+  // One permanent transfer code per account; each top-up still gets its own order.
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles').select('deposit_code').eq('id', req.user.id).single();
+  if (profileError) throw profileError;
+
+  let transferCode = profile.deposit_code;
+  if (!transferCode) {
+    const generatedCode = 'QP' + crypto.randomBytes(6).toString('hex').toUpperCase();
+    const { data: assigned, error: assignError } = await supabase
+      .from('profiles')
+      .update({ deposit_code: generatedCode })
+      .eq('id', req.user.id)
+      .is('deposit_code', null)
+      .select('deposit_code')
+      .maybeSingle();
+    if (assignError) throw assignError;
+    if (assigned?.deposit_code) {
+      transferCode = assigned.deposit_code;
+    } else {
+      const { data: refreshed, error: refreshError } = await supabase
+        .from('profiles').select('deposit_code').eq('id', req.user.id).single();
+      if (refreshError) throw refreshError;
+      transferCode = refreshed.deposit_code;
+    }
+  }
+  if (!transferCode) throw new Error('Không lấy được mã chuyển khoản cố định của tài khoản.');
+
   const { data, error } = await supabase.from('deposit_orders').insert({
     user_id: req.user.id, amount, transfer_code: transferCode
   }).select('id,amount,transfer_code,status').single();
