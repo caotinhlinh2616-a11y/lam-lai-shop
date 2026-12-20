@@ -375,3 +375,30 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
  const observer=new MutationObserver(removeRetiredWheel);
  observer.observe(document.documentElement,{childList:true,subtree:true});
 })();
+
+/* Definitively retire the legacy paid mystery-bag / lucky-wheel feature. */
+(()=>{
+ const removeWheelUI=()=>{
+  document.getElementById('qphanMysteryPage')?.remove();
+  document.getElementById('qphanMysteryAdmin')?.remove();
+  document.getElementById('qphanMysteryPrices')?.remove();
+  document.getElementById('qphanMysteryProductVisibility')?.remove();
+  document.querySelectorAll('.qphan-mystery-card,[onclick*="openMysteryBagPage"],[onclick*="mysteryBagAdmin"],[onclick*="spinMysteryBag"]').forEach(el=>el.remove());
+  document.querySelectorAll('.navlinks a,.side button,.side a,nav button,nav a').forEach(el=>{
+   const s=(el.textContent||'').trim().toLocaleLowerCase('vi');
+   if(s.includes('túi mù')||s.includes('vòng quay')||s.includes('quản lý túi'))el.remove();
+  });
+  document.querySelectorAll('#products article,#products .product-card,#products .product').forEach(el=>{
+   const s=(el.textContent||'').toLocaleLowerCase('vi');
+   if(s.includes('vòng quay may mắn')||s.includes('túi mù'))el.remove();
+  });
+ };
+ window.openMysteryBagPage=()=>{document.getElementById('qphanMysteryPage')?.remove();};
+ window.mysteryBagAdmin=()=>{const c=document.getElementById('admincontent');if(c)c.innerHTML='<p class="muted">Tính năng này đã được gỡ bỏ.</p>';};
+ window.spinMysteryBag=()=>{};
+ const style=document.createElement('style');
+ style.textContent='#qphanMysteryPage,#qphanMysteryAdmin,#qphanMysteryPrices,#qphanMysteryProductVisibility,.qphan-mystery-card{display:none!important}';
+ document.head.appendChild(style);
+ removeWheelUI();
+ new MutationObserver(removeWheelUI).observe(document.documentElement,{childList:true,subtree:true});
+})();
