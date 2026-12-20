@@ -357,69 +357,50 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>window.productsView()); else window.productsView();
 
 
-// Remove the retired mystery-bag / prize-wheel feature from the storefront and admin.
-(()=>{
- const removeRetiredWheel=()=>{
-  document.getElementById('qphanMysteryPage')?.remove();
-  document.getElementById('qphanMysteryAdmin')?.remove();
-  document.querySelectorAll('.qphan-mystery-card,[onclick*="openMysteryBagPage"],[onclick*="mysteryBagAdmin"]').forEach(el=>el.remove());
-  document.querySelectorAll('.navlinks a,.adminlayout .side button,.adminlayout .side a').forEach(el=>{
-   const label=(el.textContent||'').trim().toLocaleLowerCase('vi');
-   if(label.includes('túi mù')||label.includes('vòng quay'))el.remove();
-  });
- };
- const css=document.createElement('style');
- css.textContent='#qphanMysteryPage,#qphanMysteryAdmin,.qphan-mystery-card{display:none!important}';
- document.head.appendChild(css);
- removeRetiredWheel();
- const observer=new MutationObserver(removeRetiredWheel);
- observer.observe(document.documentElement,{childList:true,subtree:true});
-})();
 
-/* Definitively retire the legacy paid mystery-bag / lucky-wheel feature. */
+/* Remove the retired blind-bag / prize-wheel feature and restore the account storefront. */
 (()=>{
- const removeWheelUI=()=>{
-  document.getElementById('qphanMysteryPage')?.remove();
-  document.getElementById('qphanMysteryAdmin')?.remove();
-  document.getElementById('qphanMysteryPrices')?.remove();
-  document.getElementById('qphanMysteryProductVisibility')?.remove();
-  document.querySelectorAll('.qphan-mystery-card,[onclick*="openMysteryBagPage"],[onclick*="mysteryBagAdmin"],[onclick*="spinMysteryBag"]').forEach(el=>el.remove());
-  document.querySelectorAll('.navlinks a,.side button,.side a,nav button,nav a').forEach(el=>{
-   const s=(el.textContent||'').trim().toLocaleLowerCase('vi');
-   if(s.includes('túi mù')||s.includes('vòng quay')||s.includes('quản lý túi'))el.remove();
-  });
-  document.querySelectorAll('#products article,#products .product-card,#products .product').forEach(el=>{
-   const s=(el.textContent||'').toLocaleLowerCase('vi');
-   if(s.includes('vòng quay may mắn')||s.includes('túi mù'))el.remove();
-  });
- };
- window.openMysteryBagPage=()=>{document.getElementById('qphanMysteryPage')?.remove();};
- window.mysteryBagAdmin=()=>{const c=document.getElementById('admincontent');if(c)c.innerHTML='<p class="muted">Tính năng này đã được gỡ bỏ.</p>';};
- window.spinMysteryBag=()=>{};
- const style=document.createElement('style');
- style.textContent='#qphanMysteryPage,#qphanMysteryAdmin,#qphanMysteryPrices,#qphanMysteryProductVisibility,.qphan-mystery-card{display:none!important}';
- document.head.appendChild(style);
- removeWheelUI();
- new MutationObserver(removeWheelUI).observe(document.documentElement,{childList:true,subtree:true});
-})();
-
-/* qphan-wheel-removal-final: hide and disable every entry point to the retired feature. */
-(()=>{
+ const retiredIds=[
+  'qphan-mystery-style','qphan-mystery-bag','qphan-mystery-showcase-card',
+  'qphan-mystery-showcase-integration','qphan-spin-upgrade','qphan-spin-upgrade-js',
+  'qphan-prize-account-inventory','qphan-spin-fix-391','qphan-mystery-product-visibility-style',
+  'qphan-mystery-product-visibility','qphan-wheel-401-style','qphan-wheel-401-logic'
+ ];
  const purge=()=>{
+  retiredIds.forEach(id=>document.getElementById(id)?.remove());
   ['qphanMysteryPage','qphanMysteryAdmin','qphanMysteryPrices','qphanMysteryProductVisibility','mbWinModal'].forEach(id=>document.getElementById(id)?.remove());
-  document.querySelectorAll('.qphan-mystery-card,[onclick*="MysteryBag"],[onclick*="mysteryBag"],[onclick*="spinMysteryBag"]').forEach(n=>n.remove());
-  document.querySelectorAll('header a,header button,nav a,nav button,.side a,.side button,.navlinks a').forEach(n=>{
+  document.querySelectorAll('.qphan-mystery-card,[onclick*="openMysteryBagPage"],[onclick*="mysteryBagAdmin"],[onclick*="spinMysteryBag"]').forEach(n=>n.remove());
+  document.querySelectorAll('.navlinks a,.side button,.side a,header a,header button,nav a,nav button').forEach(n=>{
    const t=(n.textContent||'').trim().toLocaleLowerCase('vi');
-   if(t==='túi mù'||t.includes('vòng quay')||t.includes('quản lý túi mù'))n.remove();
-  });
-  document.querySelectorAll('#products article,#products .product,#products .product-card').forEach(n=>{
-   const t=(n.textContent||'').toLocaleLowerCase('vi');
-   if(t.includes('vòng quay may mắn')||t.includes('túi mù'))n.remove();
+   if(t.includes('túi mù')||t.includes('vòng quay')||t.includes('quản lý túi'))n.remove();
   });
  };
  window.openMysteryBagPage=()=>purge();
  window.mysteryBagAdmin=()=>purge();
  window.spinMysteryBag=()=>purge();
- purge();
- new MutationObserver(purge).observe(document.documentElement,{childList:true,subtree:true});
+ if(typeof db==='object'&&db){
+  delete db.mysteryBags;
+  delete db.mysteryPrices;
+  if(typeof save==='function')save();
+ }
+ window.productsView=function(){
+  const search=(document.getElementById('search')?.value||'').toLowerCase().trim();
+  const category=document.getElementById('categoryFilter')?.value||'';
+  const min=Number(document.getElementById('minPrice')?.value||0);
+  const max=Number(document.getElementById('maxPrice')?.value||0);
+  let items=(db.products||[]).filter(p=>p.available&&!p.hidden&&String(p.name||'').toLowerCase().includes(search)&&(!category||(p.category||'Play Together')===category)&&(!min||Number(p.price)>=min)&&(!max||Number(p.price)<=max));
+  const sort=document.getElementById('sort')?.value;
+  if(sort==='l')items.sort((a,b)=>Number(a.price)-Number(b.price));
+  if(sort==='h')items.sort((a,b)=>Number(b.price)-Number(a.price));
+  const host=document.getElementById('products');if(!host)return;
+  host.innerHTML=items.length?items.map(p=>`<article class="card product">
+   <div class="prodimg">${p.photo?`<img src="${p.photo}" alt="${esc(p.name)}" style="width:100%;height:165px;object-fit:cover">`:'<div class="qphan-product-placeholder"><span>✦</span><small>PLAY TOGETHER</small></div>'}</div>
+   <div class="prodbody"><div class="prod-badges"><span class="prod-badge">${esc(p.category||'Play Together')}</span>${p.tag?`<span class="prod-badge ${p.tag==='HOT'?'hot':(['NEW','MỚI'].includes(String(p.tag||'').toUpperCase())?'new':'')}">${esc(p.tag)}</span>`:''}<span class="prod-badge">CÒN HÀNG</span></div>
+   <h3>${esc(p.name)}</h3><p>${esc(p.desc||'Tài khoản Play Together chất lượng.')}</p><div class="price">${cash(p.price)}</div>
+   <div class="productfoot"><button class="btn primary" onclick="buy(${Number(p.id)})">Mua ngay</button><div><button class="btn ghost addcart" onclick="addToCart(${Number(p.id)})">＋ Thêm vào giỏ</button></div></div></div></article>`).join(''):'<div class="panel">Chưa có tài khoản đang mở bán.</div>';
+  if(typeof cartCount==='function')cartCount();
+ };
+ const install=()=>{purge();window.productsView();};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+ new MutationObserver(()=>{purge();}).observe(document.documentElement,{childList:true,subtree:true});
 })();
