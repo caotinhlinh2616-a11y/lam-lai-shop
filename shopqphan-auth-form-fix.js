@@ -355,3 +355,23 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
 
 // Render live inventory after the storefront overrides are installed.
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>window.productsView()); else window.productsView();
+
+
+// Remove the retired mystery-bag / prize-wheel feature from the storefront and admin.
+(()=>{
+ const removeRetiredWheel=()=>{
+  document.getElementById('qphanMysteryPage')?.remove();
+  document.getElementById('qphanMysteryAdmin')?.remove();
+  document.querySelectorAll('.qphan-mystery-card,[onclick*="openMysteryBagPage"],[onclick*="mysteryBagAdmin"]').forEach(el=>el.remove());
+  document.querySelectorAll('.navlinks a,.adminlayout .side button,.adminlayout .side a').forEach(el=>{
+   const label=(el.textContent||'').trim().toLocaleLowerCase('vi');
+   if(label.includes('túi mù')||label.includes('vòng quay'))el.remove();
+  });
+ };
+ const css=document.createElement('style');
+ css.textContent='#qphanMysteryPage,#qphanMysteryAdmin,.qphan-mystery-card{display:none!important}';
+ document.head.appendChild(css);
+ removeRetiredWheel();
+ const observer=new MutationObserver(removeRetiredWheel);
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+})();
