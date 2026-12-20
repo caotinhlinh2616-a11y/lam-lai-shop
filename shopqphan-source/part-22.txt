@@ -247,8 +247,7 @@ async function qphanRestoreAuthSession(){
 async function logout(){try{if(qphanAuthClient)await qphanAuthClient.auth.signOut();}catch(e){}db.current=null;save();nav();toast('Đã đăng xuất.');}
 function topupBox(){
   const u=me();if(!u)return loginBox();
-  modal('Nạp tiền bằng VietQR',`<div class="notice">Tạo yêu cầu nạp trên máy chủ. Chỉ khi SePay xác nhận giao dịch hợp lệ, hệ thống mới cập nhật ví. Không tự cộng số dư khi khách bấm nút.</div>
-  <div class="formrow"><label>Số tiền muốn nạp (VNĐ)</label><input class="field" id="ta" type="number" min="1000" step="1000" value="60000" placeholder="Ví dụ: 50000"></div>
+  modal('Nạp tiền bằng VietQR',`<div class="formrow"><label>Số tiền muốn nạp (VNĐ)</label><input class="field" id="ta" type="number" min="1000" step="1000" value="60000" placeholder="Ví dụ: 50000"></div>
   <button class="btn primary" style="width:100%" onclick="sendTopup()">Tạo mã nạp tiền</button>
   <div id="qphanTopupResult" style="margin-top:12px"></div>`);
 }
