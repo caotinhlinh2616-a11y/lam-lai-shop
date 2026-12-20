@@ -410,7 +410,7 @@ adminPage=function(pg,b){
   const st=window.qphanCheckoutState;if(!st)return;
   const code=(document.getElementById('qCouponInput')?.value||'').trim().toUpperCase();
   const coupon=code?db.coupons.find(x=>x.code===code&&couponUsable(x)):null;
-  if(code&&!coupon){st.couponCode=code;st.coupon=null;st.discount=0;const note=document.getElementById('qCouponNote');if(note){note.textContent='Mã không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại.';note.classList.add('is-error');}return toast('Mã giảm giá không hợp lệ hoặc đã hết hạn.');}
+  if(code&&!coupon){st.couponCode=code;st.coupon=null;st.discount=0;const d=document.getElementById('qDiscountPreview'),t=document.getElementById('qTotalPreview');if(d)d.textContent='−'+cash(0);if(t)t.textContent=cash(st.subtotal);const note=document.getElementById('qCouponNote');if(note){note.textContent='Mã không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại.';note.classList.add('is-error');}return toast('Mã giảm giá không hợp lệ hoặc đã hết hạn.');}
   st.couponCode=code;st.coupon=coupon;st.discount=coupon?couponDiscount(coupon,st.subtotal):0;
   const note=document.getElementById('qCouponNote');if(note){note.textContent=coupon?`Đã áp dụng ${coupon.code} · Tiết kiệm ${cash(st.discount)}.`:'Bạn chưa nhập mã giảm giá.';note.classList.remove('is-error');note.classList.add('is-success');}
   const d=document.getElementById('qDiscountPreview'),t=document.getElementById('qTotalPreview');
@@ -419,7 +419,7 @@ adminPage=function(pg,b){
  };
  window.qphanReviewCheckout=function(){
   const st=window.qphanCheckoutState;if(!st)return;
-  const code=(document.getElementById('qCouponInput')?.value||st.couponCode||'').trim().toUpperCase();
+  const input=document.getElementById('qCouponInput');const code=(input?input.value:(st.couponCode||'')).trim().toUpperCase();
   if(code!==st.couponCode){st.couponCode=code;const coupon=code?db.coupons.find(x=>x.code===code&&couponUsable(x)):null;if(code&&!coupon)return toast('Mã giảm giá không hợp lệ hoặc đã hết hạn.');st.coupon=coupon;st.discount=coupon?couponDiscount(coupon,st.subtotal):0;}
   const discount=st.discount||0,total=st.subtotal-discount;st.total=total;
   const u=me();
@@ -427,6 +427,7 @@ adminPage=function(pg,b){
  };
  window.qphanCompleteCheckout=function(){
   const st=window.qphanCheckoutState,u=me();if(!st||!u)return;
+  if(st.couponCode){const current=db.coupons.find(x=>x.code===st.couponCode&&couponUsable(x));if(!current)return toast('Mã giảm giá không còn hiệu lực. Vui lòng quay lại giỏ hàng.');const discount=couponDiscount(current,st.subtotal);if(discount!==st.discount)return toast('Mức giảm đã thay đổi. Vui lòng quay lại giỏ hàng.');st.coupon=current;}
   if(Number(u.balance)<st.total){modal('Số dư chưa đủ',`<div class="q-confirm"><div class="q-icon">💳</div><h3>Chưa thể thanh toán</h3><p>Bạn cần thêm <b style="color:#fb7185">${cash(st.total-Number(u.balance))}</b> để hoàn tất đơn hàng.</p><div class="q-actions"><button class="q-btn q-cancel" onclick="closeModal()">Đóng</button><button class="q-btn q-go" onclick="closeModal();topupBox()">Nạp tiền</button></div></div>`);return;}
   u.balance=Number(u.balance)-st.total;const now=new Date().toLocaleString('vi-VN');
   st.items.forEach((p,i)=>{p.available=false;p.hidden=true;p.soldAt=new Date().toISOString();db.orders.push({id:Date.now()+i,userId:u.id,productId:p.id,name:p.name,price:p.price-(i===0?st.discount:0),originalPrice:p.price,discount:i===0?st.discount:0,coupon:st.coupon?st.coupon.code:'',user:p.user,pass:p.pass,date:now});});
