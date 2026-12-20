@@ -358,6 +358,19 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 
 
 
+/* Remove only the four disconnected legacy demo entries explicitly approved for cleanup. */
+(function(){
+ try{
+  if(typeof db==='undefined'||!db||!Array.isArray(db.products))return;
+  const demoUsers=new Set(['demo_user_01','demo_user_02','demo_user_03']);
+  const isApprovedDemo=p=>demoUsers.has(String(p.user||''))||
+   (Number(p.id)===2026120901&&p.name==='ACC CHU TƯỚC ĐIỆN CỰC VIP'&&!p.user&&!p.pass);
+  const before=db.products.length;
+  db.products=db.products.filter(p=>!isApprovedDemo(p));
+  if(db.products.length!==before&&typeof save==='function')save();
+ }catch(e){console.warn('ShopQPhan legacy demo cleanup skipped:',e);}
+})();
+
 /* Remove the retired blind-bag / prize-wheel feature and restore the account storefront. */
 (()=>{
  const retiredIds=[
