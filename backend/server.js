@@ -350,6 +350,16 @@ app.get('/me', requireUser, asyncRoute(async (req, res) => {
   res.json({ success: true, profile, wallet });
 }));
 
+// Customer deposit history, scoped to the authenticated user.
+app.get('/deposits', requireUser, asyncRoute(async (req, res) => {
+  const { data, error } = await supabase.from('deposit_orders')
+    .select('id,amount,transfer_code,status,created_at,paid_at')
+    .eq('user_id', req.user.id).order('created_at', { ascending: false });
+  if (error) throw error;
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, deposits: data || [] });
+}));
+
 // Read-only administration views. Deposits remain controlled by SePay.
 app.get('/admin/overview', requireUser, requireAdmin, asyncRoute(async (_req, res) => {
   const [users, orders, deposits] = await Promise.all([
