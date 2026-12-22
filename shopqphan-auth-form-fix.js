@@ -328,7 +328,7 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
    if(sort==='l')items.sort((a,b)=>Number(a.price)-Number(b.price));
    if(sort==='h')items.sort((a,b)=>Number(b.price)-Number(a.price));
    host.innerHTML=items.length?items.map(p=>{
-    const id=Number(p.id),stock=Number(p.available_accounts||0);
+    const id=String(p.id),stock=Number(p.available_accounts||0);
     const photo=p.image_url||p.photo||'';
     const tag=p.tag||'';
     return `<article class="card product">
@@ -337,7 +337,7 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
       <div class="prod-badges"><span class="prod-badge">${esc(p.category||'Play Together')}</span>${tag?`<span class="prod-badge ${tag==='HOT'?'hot':(['NEW','MỚI'].includes(String(tag).toUpperCase())?'new':'')}">${esc(tag)}</span>`:''}<span class="prod-badge">${stock>0?'CÒN HÀNG':'HẾT HÀNG'}</span></div>
       <h3>${esc(p.name)}</h3><p>${esc(p.description||p.desc||'Tài khoản Play Together chất lượng.')}</p><div class="price">${cash(p.price)}</div>
       <p class="small">Còn ${stock} tài khoản</p>
-      <div class="productfoot"><button class="btn ghost" onclick="qphanShowProduct(${id})">Xem acc</button><button class="btn primary" ${stock<=0?'disabled':''} onclick="qphanBuy(${id})">${stock>0?'Mua ngay':'Hết hàng'}</button></div>
+      <div class="productfoot"><button class="btn ghost" onclick="qphanShowProduct('${esc(id)}')">Xem acc</button><button class="btn primary" ${stock<=0?'disabled':''} onclick="qphanBuy('${esc(id)}')">${stock>0?'Mua ngay':'Hết hàng'}</button></div>
      </div></article>`;
    }).join(''):'<div class="panel">Chưa có tài khoản đang mở bán.</div>';
    if(typeof cartCount==='function')cartCount();
