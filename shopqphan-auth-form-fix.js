@@ -380,7 +380,18 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
    const r=await fetch(QPHAN_BACKEND_URL+'/purchase',{method:'POST',headers,body:JSON.stringify({product_id:id,coupon})});
    const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw Error(d.message||'Mua không thành công.');
    const o=d.order||{},money=n=>Number(n).toLocaleString('vi-VN')+' đ';
-   modal('Mua thành công','<div class="notice success"><p>Tài khoản game: <b>'+esc(String(o.game_username||''))+'</b></p><p>Mật khẩu: <b>'+esc(String(o.game_password||''))+'</b></p><p>Số dư: <b>'+money(o.balance)+'</b></p></div>');
+   let delivered=o;
+   try{
+    const history=await fetch(QPHAN_BACKEND_URL+'/orders',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
+    const h=await history.json();
+    if(history.ok&&h.success){const match=(h.orders||[]).find(x=>String(x.id)===String(o.id||o.order_id));if(match)delivered=match;}
+   }catch(e){}
+   const username=String(delivered.game_username||''),password=String(delivered.game_password||'');
+   const purchased=delivered.created_at?new Date(delivered.created_at).toLocaleString('vi-VN'):new Date().toLocaleString('vi-VN');
+   const amount=delivered.amount??delivered.price??o.amount??o.price;
+   modal('Mua thành công','<div class="notice success"><p>Đã mua: <b>'+esc(String(delivered.product_name||o.product_name||'Tài khoản'))+'</b></p><p>Thời gian: '+esc(purchased)+'</p>'+(amount!=null?'<p>Giá: <b>'+money(amount)+'</b></p>':'')+'<p>Tên tài khoản: <b>'+esc(username)+'</b></p><p>Mật khẩu: <b>'+esc(password)+'</b></p><button class="btn soft" id="qphanCopyPurchased">Sao chép tên và mật khẩu</button></div>');
+   const copy=document.getElementById('qphanCopyPurchased');
+   if(copy)copy.onclick=async()=>{try{await navigator.clipboard.writeText('Tên tài khoản: '+username+'\\nMật khẩu: '+password);toast('Đã sao chép.');}catch(e){toast('Không thể sao chép tự động.');}};
    window.productsView();
   }catch(e){toast(e.message||'Không mua được.');}
  };
