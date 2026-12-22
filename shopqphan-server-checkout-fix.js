@@ -36,7 +36,7 @@
      try {
       const history=await api('/orders');
       const rows=history.orders||[];
-      const match=rows.find(x=>o.id&&String(x.id)===String(o.id))||rows.find(x=>String(x.product_id)===String(p.id)&&x.status==='delivered');
+      const match=rows.find(x=>o.id&&String(x.id)===String(o.id));
       if(match)delivered={...o,...match};
      } catch(e) {}
      receipt({...delivered,product_name:delivered.product_name||p.name,amount:delivered.amount??p.price,created_at:delivered.created_at||new Date().toISOString()});
