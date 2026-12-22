@@ -392,10 +392,17 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
    const username=String(delivered.game_username||''),password=String(delivered.game_password||'');
    const purchased=delivered.created_at?new Date(delivered.created_at).toLocaleString('vi-VN'):new Date().toLocaleString('vi-VN');
    const amount=delivered.amount??delivered.price??o.amount??o.price;
-   modal('Mua thành công','<div class="notice success"><p>Đã mua: <b>'+esc(String(delivered.product_name||o.product_name||'Tài khoản'))+'</b></p><p>Thời gian: '+esc(purchased)+'</p>'+(amount!=null?'<p>Giá: <b>'+money(amount)+'</b></p>':'')+'<p>Tên tài khoản: <b>'+esc(username)+'</b></p><p>Mật khẩu: <b>'+esc(password)+'</b></p><button class="btn soft" id="qphanCopyPurchased">Sao chép tên và mật khẩu</button></div>');
-   const copy=document.getElementById('qphanCopyPurchased');
-   if(copy)copy.onclick=async()=>{try{await navigator.clipboard.writeText('Tên tài khoản: '+username+'\\nMật khẩu: '+password);toast('Đã sao chép.');}catch(e){toast('Không thể sao chép tự động.');}};
    window.productsView();
+   const overlay=document.createElement('div');
+   overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px';
+   const panel=document.createElement('div');
+   panel.style.cssText='background:#172434;color:#fff;border:1px solid #50647b;border-radius:16px;padding:20px;width:min(420px,100%);max-height:85vh;overflow:auto';
+   panel.innerHTML='<h2>Mua thành công</h2><p>Đã mua: <b>'+esc(String(delivered.product_name||o.product_name||'Tài khoản'))+'</b></p><p>Thời gian: '+esc(purchased)+'</p>'+(amount!=null?'<p>Giá: '+money(amount)+'</p>':'')+(username&&password?'<p>Tên tài khoản: <b>'+esc(username)+'</b></p><p>Mật khẩu: <b>'+esc(password)+'</b></p><button id="qphanCopyPurchased" class="btn">Sao chép tên và mật khẩu</button>':'<p>Chưa lấy được thông tin bàn giao. Kiểm tra mục Đã mua.</p>')+'<p><button id="qphanClosePurchased" class="btn">Đóng</button></p>';
+   overlay.appendChild(panel);document.body.appendChild(overlay);
+   panel.querySelector('#qphanClosePurchased').onclick=()=>overlay.remove();
+   const copy=panel.querySelector('#qphanCopyPurchased');
+   if(copy)copy.onclick=async()=>{try{await navigator.clipboard.writeText('Tên tài khoản: '+username+'\\nMật khẩu: '+password);toast('Đã sao chép.');}catch(e){toast('Không thể sao chép tự động.');}};
+
   }catch(e){toast(e.message||'Không mua được.');}
  };
 })();
