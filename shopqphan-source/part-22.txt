@@ -796,7 +796,13 @@ body.qphan-light #accountcontent .notice.success{background:#e5f3ec!important;co
   document.querySelectorAll('.tabs .tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
   const host=document.getElementById('accountcontent');if(!host)return;host.dataset.qphanTab=type;load(type);
  };
- const oldBox=accountBox;
- window.accountBox=function(){oldBox();const host=document.getElementById('accountcontent');if(host){host.dataset.qphanTab='buy';load('buy');}};
+ window.accountBox=async function(){
+  const session=await qphanSession();if(!session)return loginBox();
+  modal('Tài khoản của tôi','<div class="balance">SỐ DƯ HIỆN TẠI<br><b id="qphanLiveBalance">Đang tải…</b><br><button class="btn primary" onclick="topupBox()">＋ Gửi yêu cầu nạp</button></div><div class="tabs"><button class="tab active" id="qphanBoughtTab">Đã mua</button><button class="tab" id="qphanDepositTab">Lịch sử nạp</button></div><div id="accountcontent"></div>');
+  const buy=document.getElementById('qphanBoughtTab'),top=document.getElementById('qphanDepositTab');
+  buy.onclick=()=>window.accountTab('buy',buy);top.onclick=()=>window.accountTab('top',top);
+  window.accountTab('buy',buy);
+  try{const res=await fetch(QPHAN_BACKEND_URL+'/me',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});const d=await res.json();const b=document.getElementById('qphanLiveBalance');if(b)b.textContent=res.ok&&d.wallet?cash(d.wallet.balance):'Không tải được số dư';}catch(e){const b=document.getElementById('qphanLiveBalance');if(b)b.textContent='Không tải được số dư';}
+ };
 })();
 </script>
