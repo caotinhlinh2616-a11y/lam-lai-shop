@@ -241,6 +241,7 @@ app.get('/orders', requireUser, asyncRoute(async (req, res) => {
       const secret = order.status === 'delivered' ? secretById.get(order.product_secret_id) : null;
       return {
         id: order.id,
+        product_id: order.product_id,
         product_name: order.product_name,
         amount: order.amount,
         status: order.status,
