@@ -773,7 +773,7 @@ body.qphan-light #accountcontent .notice.success{background:#e5f3ec!important;co
 </style>
 <script>
 (function(){
- const originalTab=accountTab;
+ const cash=n=>Number(n||0).toLocaleString('vi-VN')+' đ';
  const labels={paid:'Đã thanh toán',completed:'Đã hoàn thành',delivered:'Đã bàn giao',processing:'Đang xử lý',pending:'Chờ thanh toán',cancelled:'Đã hủy',refunded:'Đã hoàn tiền'};
  const dateText=v=>v?new Date(v).toLocaleString('vi-VN'):'';
  async function load(type){
