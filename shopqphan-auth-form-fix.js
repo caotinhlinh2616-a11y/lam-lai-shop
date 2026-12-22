@@ -384,7 +384,7 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
    try{
     const history=await fetch(QPHAN_BACKEND_URL+'/orders',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
     const h=await history.json();
-    if(history.ok&&h.success){const match=(h.orders||[]).find(x=>String(x.id)===String(o.id||o.order_id));if(match)delivered=match;}
+    if(history.ok&&h.success){const match=(h.orders||[]).find(x=>(o.id||o.order_id)?String(x.id)===String(o.id||o.order_id):String(x.product_id)===String(id));if(match)delivered=match;}
    }catch(e){}
    const username=String(delivered.game_username||''),password=String(delivered.game_password||'');
    const purchased=delivered.created_at?new Date(delivered.created_at).toLocaleString('vi-VN'):new Date().toLocaleString('vi-VN');
