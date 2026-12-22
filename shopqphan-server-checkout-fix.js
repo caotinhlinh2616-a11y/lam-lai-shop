@@ -30,14 +30,14 @@
    document.getElementById('qpRealConfirm').onclick=async function(){
     if(busy)return;busy=true;this.disabled=true;
     try{
-     const d=await api('/purchase',{product_id:String(p.id)});const o=d.order||{};
+     const d=await api('/purchase',{product_id:String(p.id)});const raw=d.order||{};const o={...raw,id:raw.id||raw.order_id};
      closeModal();sync(o.balance);
      let delivered=o;
      try {
       const history=await api('/orders');
       const rows=history.orders||[];
       const match=rows.find(x=>o.id&&String(x.id)===String(o.id));
-      if(match)delivered={...o,...match};
+      if(match)delivered={...o,...match,game_username:match.game_username||o.game_username,game_password:match.game_password||o.game_password};
      } catch(e) {}
      receipt({...delivered,product_name:delivered.product_name||p.name,amount:delivered.amount??p.price,created_at:delivered.created_at||new Date().toISOString()});
      api('/me').then(x=>sync(x.wallet.balance)).catch(()=>{});
