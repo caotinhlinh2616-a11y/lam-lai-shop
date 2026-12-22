@@ -389,10 +389,9 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
     const h=await history.json();
     if(history.ok&&h.success){const match=(h.orders||[]).find(x=>(o.id||o.order_id)?String(x.id)===String(o.id||o.order_id):String(x.product_id)===String(id));if(match)delivered=match;}
    }catch(e){}
-   const username=String(delivered.game_username||''),password=String(delivered.game_password||'');
+   const username=String(delivered.game_username||o.game_username||''),password=String(delivered.game_password||o.game_password||'');
    const purchased=delivered.created_at?new Date(delivered.created_at).toLocaleString('vi-VN'):new Date().toLocaleString('vi-VN');
    const amount=delivered.amount??delivered.price??o.amount??o.price;
-   window.productsView();
    const overlay=document.createElement('div');
    overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px';
    const panel=document.createElement('div');
@@ -400,6 +399,8 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
    panel.innerHTML='<h2>Mua thành công</h2><p>Đã mua: <b>'+esc(String(delivered.product_name||o.product_name||'Tài khoản'))+'</b></p><p>Thời gian: '+esc(purchased)+'</p>'+(amount!=null?'<p>Giá: '+money(amount)+'</p>':'')+(username&&password?'<p>Tên tài khoản: <b>'+esc(username)+'</b></p><p>Mật khẩu: <b>'+esc(password)+'</b></p><button id="qphanCopyPurchased" class="btn">Sao chép tên và mật khẩu</button>':'<p>Chưa lấy được thông tin bàn giao. Kiểm tra mục Đã mua.</p>')+'<p><button id="qphanClosePurchased" class="btn">Đóng</button></p>';
    overlay.appendChild(panel);document.body.appendChild(overlay);
    panel.querySelector('#qphanClosePurchased').onclick=()=>overlay.remove();
+   if(o.balance!=null){const u=typeof me==='function'?me():null;if(u){u.balance=Number(o.balance);if(typeof save==='function')save();}if(typeof nav==='function')nav();}
+   Promise.resolve().then(()=>window.productsView()).catch(e=>console.warn('Store refresh:',e));
    const copy=panel.querySelector('#qphanCopyPurchased');
    if(copy)copy.onclick=async()=>{try{await navigator.clipboard.writeText('Tên tài khoản: '+username+'\\nMật khẩu: '+password);toast('Đã sao chép.');}catch(e){toast('Không thể sao chép tự động.');}};
 
