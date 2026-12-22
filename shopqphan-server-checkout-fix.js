@@ -31,7 +31,15 @@
     if(busy)return;busy=true;this.disabled=true;
     try{
      const d=await api('/purchase',{product_id:String(p.id)});const o=d.order||{};
-     closeModal();sync(o.balance);receipt({...o,product_name:o.product_name||p.name,amount:o.amount??p.price,created_at:o.created_at||new Date().toISOString()});
+     closeModal();sync(o.balance);
+     let delivered=o;
+     try {
+      const history=await api('/orders');
+      const rows=history.orders||[];
+      const match=rows.find(x=>o.id&&String(x.id)===String(o.id))||rows.find(x=>String(x.product_id)===String(p.id)&&x.status==='delivered');
+      if(match)delivered={...o,...match};
+     } catch(e) {}
+     receipt({...delivered,product_name:delivered.product_name||p.name,amount:delivered.amount??p.price,created_at:delivered.created_at||new Date().toISOString()});
      api('/me').then(x=>sync(x.wallet.balance)).catch(()=>{});
      if(typeof window.productsView==='function')window.productsView();
     }catch(e){toast(e.message);this.disabled=false;}finally{busy=false;}
