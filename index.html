@@ -32,7 +32,7 @@ html,body{margin:0;min-height:100%;background:#0b1420;color:#dce7f5;font:15px Ar
    }
    throw lastError||new Error('Không tải được '+path);
   }));
-  const html=parts.join('').replace('shopqphan-auth-form-fix.js?v=20261220-0129','shopqphan-auth-form-fix.js?v=20261222-live-5');
+  const html=parts.join('').replace('shopqphan-auth-form-fix.js?v=20261220-0129','shopqphan-auth-form-fix.js?v=20261222-history-2');
   if(!/<[^>]+id=["']products["']/i.test(html))throw new Error('Thiếu khu vực trưng bày sản phẩm trong mã nguồn.');
 
   // Keep the base layout hidden until its theme and UI scripts have initialized.
