@@ -311,7 +311,7 @@ app.post('/admin/products/:id/accounts', requireUser, requireAdmin, json, asyncR
 
 // Inventory management: only unsold game accounts may be changed.
 app.get('/admin/products/:id/accounts', requireUser, requireAdmin, asyncRoute(async (req, res) => {
-  const { data, error } = await supabase.from('product_secrets').select('id,product_id,game_username,status,is_hidden,created_at').eq('product_id', req.params.id).order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('product_secrets').select('id,product_id,game_username,status,is_hidden,created_at').eq('product_id', req.params.id).eq('status', 'available').order('created_at', { ascending: false });
   if (error) throw error;
   res.json({ success: true, accounts: data || [] });
 }));
