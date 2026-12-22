@@ -23,7 +23,7 @@ app.use(cors({ origin: process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split
 app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
 
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
-const json = express.json({ limit: '256kb' });
+const json = express.json({ limit: '3mb' });
 app.get('/health', (_req, res) => res.json({ success: true, service: 'shopqphan-api' }));
 
 async function currentUser(req) {
@@ -301,17 +301,23 @@ app.delete('/admin/products/:id', requireUser, requireAdmin, asyncRoute(async (r
 app.post('/admin/products/:id/accounts', requireUser, requireAdmin, json, asyncRoute(async (req, res) => {
   const gameUsername = String(req.body?.game_username || '').trim();
   const gamePassword = String(req.body?.game_password || '');
+  const description = String(req.body?.description || '');
+  const salePrice = req.body?.sale_price === '' || req.body?.sale_price == null ? null : Number(req.body.sale_price);
+  const imageUrl = String(req.body?.image_url || '');
   if (!gameUsername || !gamePassword) return res.status(400).json({ success: false, message: 'Thiếu thông tin tài khoản trò chơi.' });
+  if (salePrice !== null && (!Number.isSafeInteger(salePrice) || salePrice < 0)) return res.status(400).json({ success: false, message: 'Giá bán tài khoản không hợp lệ.' });
+  if (imageUrl && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageUrl) || imageUrl.length > 2800000)) return res.status(400).json({ success: false, message: 'Ảnh tài khoản không hợp lệ hoặc vượt quá 2 MB.' });
   const { data, error } = await supabase.from('product_secrets').insert({
-    product_id: req.params.id, game_username: gameUsername, game_password: gamePassword
-  }).select('id,product_id,status,created_at').single();
+    product_id: req.params.id, game_username: gameUsername, game_password: gamePassword,
+    description, sale_price: salePrice, image_url: imageUrl || null
+  }).select('id,product_id,status,created_at,image_url,description,sale_price').single();
   if (error) throw error;
   res.status(201).json({ success: true, account: data });
 }));
 
 // Inventory management: only unsold game accounts may be changed.
 app.get('/admin/products/:id/accounts', requireUser, requireAdmin, asyncRoute(async (req, res) => {
-  const { data, error } = await supabase.from('product_secrets').select('id,product_id,game_username,status,is_hidden,created_at').eq('product_id', req.params.id).eq('status', 'available').order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('product_secrets').select('id,product_id,game_username,status,is_hidden,created_at,image_url,description,sale_price').eq('product_id', req.params.id).eq('status', 'available').order('created_at', { ascending: false });
   if (error) throw error;
   res.json({ success: true, accounts: data || [] });
 }));
@@ -319,19 +325,33 @@ app.get('/admin/products/:id/accounts', requireUser, requireAdmin, asyncRoute(as
 app.patch('/admin/products/:id/accounts/:accountId', requireUser, requireAdmin, json, asyncRoute(async (req, res) => {
   const patch = {};
   if (typeof req.body?.is_hidden === 'boolean') patch.is_hidden = req.body.is_hidden;
-  if (req.body?.game_username !== undefined || req.body?.game_password !== undefined) {
-    const username = String(req.body?.game_username || '').trim();
-    const password = String(req.body?.game_password || '');
-    if (!username || !password) return res.status(400).json({ success: false, message: 'Thiếu tên hoặc mật khẩu game.' });
+  if (req.body?.game_username !== undefined) {
+    const username = String(req.body.game_username || '').trim();
+    if (!username) return res.status(400).json({ success: false, message: 'Tên đăng nhập không được để trống.' });
     patch.game_username = username;
+  }
+  if (req.body?.game_password !== undefined) {
+    const password = String(req.body.game_password || '');
+    if (!password) return res.status(400).json({ success: false, message: 'Mật khẩu không được để trống.' });
     patch.game_password = password;
+  }
+  if (req.body?.description !== undefined) patch.description = String(req.body.description || '');
+  if (req.body?.sale_price !== undefined) {
+    const value = req.body.sale_price === '' || req.body.sale_price === null ? null : Number(req.body.sale_price);
+    if (value !== null && (!Number.isSafeInteger(value) || value < 0)) return res.status(400).json({ success: false, message: 'Giá bán tài khoản không hợp lệ.' });
+    patch.sale_price = value;
+  }
+  if (req.body?.image_url !== undefined) {
+    const value = String(req.body.image_url || '');
+    if (value && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value) || value.length > 2800000)) return res.status(400).json({ success: false, message: 'Ảnh tài khoản không hợp lệ hoặc vượt quá 2 MB.' });
+    patch.image_url = value || null;
   }
   if (!Object.keys(patch).length) return res.status(400).json({ success: false, message: 'Không có thông tin cần cập nhật.' });
   const { data, error } = await supabase.from('product_secrets').update(patch)
-    .eq('product_id', req.params.id).eq('id', req.params.accountId).eq('status', 'available').select('id').maybeSingle();
+    .eq('product_id', req.params.id).eq('id', req.params.accountId).eq('status', 'available').select('id,image_url,description,sale_price,game_username,is_hidden').maybeSingle();
   if (error) throw error;
   if (!data) return res.status(409).json({ success: false, message: 'Tài khoản không còn trong kho.' });
-  res.json({ success: true });
+  res.json({ success: true, account: data });
 }));
 
 app.delete('/admin/products/:id/accounts/:accountId', requireUser, requireAdmin, asyncRoute(async (req, res) => {
