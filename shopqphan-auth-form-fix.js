@@ -354,7 +354,8 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
   const p=products.find(x=>String(x.id)===String(id));if(!p)return;
   qphanSession().then(session=>{
    if(!session)return loginBox();
-   modal('Mã giảm giá','<div class="formrow"><label>Nhập mã giảm giá (có thể bỏ trống)</label><input class="field" id="qphanCouponCode" autocomplete="off" placeholder="Nhập mã giảm giá"></div><p class="small">Mã giảm giá sẽ được kiểm tra trước khi xác nhận mua.</p><button class="btn primary" style="width:100%" onclick="qphanQuotePurchase('+JSON.stringify(String(id))+')">Tiếp tục</button><button class="btn ghost" style="width:100%;margin-top:8px" onclick="closeModal()">Hủy</button>');
+   modal('Mã giảm giá','<div class="formrow"><label>Nhập mã giảm giá (có thể bỏ trống)</label><input class="field" id="qphanCouponCode" autocomplete="off" placeholder="Nhập mã giảm giá"></div><p class="small">Mã giảm giá sẽ được kiểm tra trước khi xác nhận mua.</p><button class="btn primary" style="width:100%" id="qphanQuoteNext">Tiếp tục</button><button class="btn ghost" style="width:100%;margin-top:8px" onclick="closeModal()">Hủy</button>');
+   document.getElementById('qphanQuoteNext').onclick=()=>window.qphanQuotePurchase(id);
   }).catch(e=>toast(e.message||'Không thể kiểm tra đăng nhập.'));
  };
  window.qphanQuotePurchase=async function(id){
@@ -370,7 +371,9 @@ rows.forEach(row=>{const tr=table.insertRow();cols.forEach(([,key])=>{const td=t
     total-=Math.floor(total*Number(d.percent)/100);
    }
    const money=n=>Number(n).toLocaleString('vi-VN')+' đ';
-   modal('Xác nhận mua','<div class="panel"><h3>'+esc(p.name)+'</h3><p>Giá gốc: <b>'+money(p.price)+'</b></p><p>Mã giảm giá: <b>'+(coupon?esc(coupon):'Không sử dụng')+'</b></p><p>Tổng thanh toán: <b class="price">'+money(total)+'</b></p></div><button class="btn primary" style="width:100%" onclick="qphanCompleteBuy('+JSON.stringify(String(id))+','+JSON.stringify(coupon)+')">Xác nhận mua</button><button class="btn ghost" style="width:100%;margin-top:8px" onclick="qphanBuy('+JSON.stringify(String(id))+')">Quay lại</button>');
+   modal('Xác nhận mua','<div class="panel"><h3>'+esc(p.name)+'</h3><p>Giá gốc: <b>'+money(p.price)+'</b></p><p>Mã giảm giá: <b>'+(coupon?esc(coupon):'Không sử dụng')+'</b></p><p>Tổng thanh toán: <b class="price">'+money(total)+'</b></p></div><button class="btn primary" style="width:100%" id="qphanConfirmBuy">Xác nhận mua</button><button class="btn ghost" style="width:100%;margin-top:8px" id="qphanBackBuy">Quay lại</button>');
+   document.getElementById('qphanConfirmBuy').onclick=()=>window.qphanCompleteBuy(id,coupon);
+   document.getElementById('qphanBackBuy').onclick=()=>window.qphanBuy(id);
   }catch(e){toast(e.message||'Không kiểm tra được mã giảm giá.');}
  };
  window.qphanCompleteBuy=async function(id,coupon){
