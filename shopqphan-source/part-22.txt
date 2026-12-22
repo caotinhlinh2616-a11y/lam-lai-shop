@@ -762,3 +762,41 @@ body.qphan-light #modal .qs-account-grid .panel p{color:#657086!important}
 </script>
 
 
+
+<style id="qphan-history-theme">
+#accountcontent .panel{background:#17283b!important;color:#edf5ff!important;border:1px solid #38516b!important}
+#accountcontent .panel .small{color:#bdcce0!important}
+#accountcontent .notice.success{background:#203d37!important;color:#e0fff0!important}
+body.qphan-light #accountcontent .panel{background:#fff!important;color:#172033!important;border-color:#d3dce7!important}
+body.qphan-light #accountcontent .panel .small{color:#526176!important}
+body.qphan-light #accountcontent .notice.success{background:#e5f3ec!important;color:#174d38!important}
+</style>
+<script>
+(function(){
+ const originalTab=accountTab;
+ const labels={paid:'Đã thanh toán',completed:'Đã hoàn thành',delivered:'Đã bàn giao',processing:'Đang xử lý',pending:'Chờ thanh toán',cancelled:'Đã hủy',refunded:'Đã hoàn tiền'};
+ const dateText=v=>v?new Date(v).toLocaleString('vi-VN'):'';
+ async function load(type){
+  const host=document.getElementById('accountcontent');if(!host)return;
+  host.textContent='Đang tải…';
+  try{
+   const session=await qphanSession();if(!session)throw Error('Phiên đăng nhập hết hạn.');
+   const res=await fetch(QPHAN_BACKEND_URL+(type==='top'?'/deposits':'/orders'),{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
+   const data=await res.json();if(!res.ok||!data.success)throw Error(data.message||'Không tải được lịch sử.');
+   if(!host.isConnected||host!==document.getElementById('accountcontent')||host.dataset.qphanTab!==type)return;
+   if(type==='top'){
+    host.innerHTML=(data.deposits||[]).map(t=>`<div class="panel" style="margin:8px 0"><b>${cash(t.amount)}</b> · ${({paid:'Đã nạp',approved:'Đã duyệt',pending:'Chờ thanh toán',rejected:'Từ chối',expired:'Hết hạn'})[t.status]||esc(t.status)}<p class="small">${esc(t.transfer_code||'')} · ${esc(dateText(t.created_at))}</p></div>`).join('')||'<p class="muted">Chưa có yêu cầu nạp.</p>';
+   }else{
+    host.innerHTML=(data.orders||[]).map((o,i)=>`<div class="panel" style="margin:8px 0"><b>${esc(o.product_name)}</b> · ${esc(labels[o.status]||o.status)}<p class="small">Đã mua: ${esc(dateText(o.created_at))} · Giá: ${cash(o.amount)}</p>${o.game_username&&o.game_password?`<div class="notice success">Tên tài khoản: <b>${esc(o.game_username)}</b><br>Mật khẩu: <b>${esc(o.game_password)}</b><br><button class="btn soft" data-qphan-copy="${i}" style="margin-top:8px">Sao chép tên và mật khẩu</button></div>`:'<p class="small">Chưa có thông tin bàn giao.</p>'}</div>`).join('')||'<p class="muted">Bạn chưa mua tài khoản nào.</p>';
+    host.querySelectorAll('[data-qphan-copy]').forEach(b=>b.onclick=async()=>{const o=data.orders[Number(b.dataset.qphanCopy)];try{await navigator.clipboard.writeText('Tên tài khoản: '+o.game_username+'\\nMật khẩu: '+o.game_password);toast('Đã sao chép.');}catch(e){toast('Không thể sao chép tự động.');}});
+   }
+  }catch(e){if(host.isConnected)host.textContent=e.message||'Không tải được lịch sử.';}
+ }
+ window.accountTab=function(type,b){
+  document.querySelectorAll('.tabs .tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  const host=document.getElementById('accountcontent');if(!host)return;host.dataset.qphanTab=type;load(type);
+ };
+ const oldBox=accountBox;
+ window.accountBox=function(){oldBox();const host=document.getElementById('accountcontent');if(host){host.dataset.qphanTab='buy';load('buy');}};
+})();
+</script>
