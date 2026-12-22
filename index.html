@@ -39,7 +39,7 @@ html,body{margin:0;min-height:100%;background:#0b1420;color:#dce7f5;font:15px Ar
   // Preserve all existing markup and scripts; do not remove shared components.
   const bootStyle='<style id="qphan-boot-style">html{background:#0b1420!important}body{opacity:0!important}</style>';
   const reveal='<script>(function(){var done=false;function show(){if(done)return;done=true;var s=document.getElementById("qphan-boot-style");if(s)s.remove();}if(document.readyState==="complete")show();else window.addEventListener("load",show,{once:true});setTimeout(show,8000);})();<\/script>';
-  const readyHtml=html.replace(/<head([^>]*)>/i,'<head$1>'+bootStyle+reveal).replace(/<\/body>/i,'<script src="./shopqphan-live-checkout.js?v=20261222-stock-1">'+'<'+ '/script><script src="./shopqphan-server-checkout-fix.js?v=20261222-receipt-2">'+'<'+ '/script></body>');
+  const readyHtml=html.replace(/<head([^>]*)>/i,'<head$1>'+bootStyle+reveal).replace(/<\/body>/i,'<script src="./shopqphan-live-checkout.js?v=20261222-stock-1">'+'<'+ '/script><script src="./shopqphan-server-checkout-fix.js?v=20261222-receipt-3">'+'<'+ '/script></body>');
   document.open();
   document.write(readyHtml);
   document.close();
