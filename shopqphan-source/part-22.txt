@@ -547,51 +547,6 @@ input, textarea, select, [contenteditable="true"], .admin-editor, .admin-editor 
 </style>
 
 
-<!-- ShopQPhan auth flow: customer username/email + password; Google sign-in disabled. -->
-<script id="shopqphan-auth-flow-fix-20261215">
-(() => {
-  window.loginWithGoogle = async function () { toast('Đăng nhập Google đã được tắt. Hãy dùng tên đăng nhập hoặc Gmail và mật khẩu.'); };
-  window.loginBox = function () { modal('Đăng nhập', `
-    <div class="formrow"><label>Tên đăng nhập hoặc Gmail</label><input class="field" id="lu" autocomplete="username"></div>
-    <div class="formrow"><label>Mật khẩu</label><input class="field" id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"></div>
-    <button class="btn primary" style="width:100%" onclick="login()">Đăng nhập</button>
-    <p class="small">Chưa có tài khoản? <a onclick="registerBox()">Đăng ký</a></p>
-  `); };
-  window.registerBox = function () { modal('Tạo tài khoản', `
-    <div class="notice">Tạo tài khoản bằng tên đăng nhập, Gmail và mật khẩu. Không cần xác nhận email.</div>
-    <div class="formrow"><label>Tên hiển thị</label><input class="field" id="rn" autocomplete="name"></div>
-    <div class="formrow"><label>Tên đăng nhập (3-30 ký tự, chữ/số/._-)</label><input class="field" id="ru" autocomplete="username"></div>
-    <div class="formrow"><label>Gmail hoặc email</label><input class="field" id="re" type="email" autocomplete="email"></div>
-    <div class="formrow"><label>Mật khẩu (ít nhất 6 ký tự)</label><input class="field" id="rp" type="password" autocomplete="new-password"></div>
-    <div class="formrow"><label>Nhập lại mật khẩu</label><input class="field" id="rpConfirm" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')register()"></div>
-    <button class="btn primary" style="width:100%" onclick="register()">Tạo tài khoản</button>
-    <p class="small">Đã có tài khoản? <a onclick="loginBox()">Đăng nhập</a></p>
-  `); };
-  window.register = async function () {
-    const name=document.getElementById('rn')?.value.trim()||'', username=document.getElementById('ru')?.value.trim()||'', email=document.getElementById('re')?.value.trim().toLowerCase()||'', password=document.getElementById('rp')?.value||'', confirm=document.getElementById('rpConfirm')?.value||'';
-    if(!name||!username||!email||!password)return toast('Vui lòng nhập đầy đủ thông tin.');
-    if(!/^[a-zA-Z0-9_.-]{3,30}$/.test(username))return toast('Tên đăng nhập cần 3-30 ký tự, chỉ gồm chữ, số và . _ -');
-    if(password.length<6)return toast('Mật khẩu cần ít nhất 6 ký tự.');
-    if(password!==confirm)return toast('Mật khẩu xác nhận không khớp.');
-    const button=document.querySelector('#modal button[onclick="register()"]');
-    if(button){button.disabled=true;button.textContent='Đang tạo tài khoản…';}
-    try{
-      const response=await fetch(QPHAN_BACKEND_URL+'/auth-register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,username,email,password})});
-      const result=await response.json().catch(()=>({}));
-      if(!response.ok||result.success!==true)throw new Error(result.message||'Không thể tạo tài khoản.');
-      const client=qphanGetAuth();
-      const {data,error}=await client.auth.signInWithPassword({email,password});
-      if(error)throw error;
-      if(!data.session)throw new Error('Tài khoản đã tạo nhưng chưa nhận được phiên đăng nhập.');
-      await qphanFinishAuth(data.session,username,name);
-      toast('Đăng ký thành công. Bạn đã đăng nhập.');
-    }catch(error){
-      console.error('ShopQPhan registration error:',error);toast('Đăng ký chưa thành công: '+(error.message||'Vui lòng thử lại.'));
-      if(button){button.disabled=false;button.textContent='Tạo tài khoản';}
-    }
-  };
-})();
-</script>
 <script src="./shopqphan-auth-form-fix.js?v=20261220-0125"></script>
 
 
