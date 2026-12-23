@@ -75,4 +75,21 @@
    const a=document.getElementById('qpBought'),b=document.getElementById('qpTop');a.onclick=()=>window.accountTab('buy',a);b.onclick=()=>window.accountTab('top',b);a.onclick();
   }catch(e){toast(e.message);}
  };
+
+ // Refresh the displayed balance from the server after restoring a session.
+ let refreshing=false;
+ async function refreshBalance(){
+  if(refreshing)return;
+  refreshing=true;
+  try{
+   const session=await qphanSession();
+   if(!session)return;
+   const data=await api('/me');
+   const current=typeof me==='function'?me():null;
+   if(current && current.supabaseUserId===session.user.id && data.profile?.id===session.user.id && data.wallet)sync(data.wallet.balance);
+  }catch(e){}finally{refreshing=false;}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshBalance,{once:true});else refreshBalance();
+ window.addEventListener('focus',refreshBalance);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBalance();});
 })();
