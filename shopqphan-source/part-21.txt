@@ -120,7 +120,7 @@ productsView();
 (function(){const st=document.createElement('style');st.textContent=`.hero .hg{grid-template-columns:1fr!important}.hero .mockimg,.hero .banner-frame{display:none!important}.hero{background:radial-gradient(ellipse at 75% 20%,#32105a 0%,#10091d 48%,#080611 100%)!important}.hero .hg>div{max-width:850px}.banner-callout{margin-top:22px;padding:15px 18px;border:1px solid #a855f7;border-radius:14px;background:#160b27;color:#e9d5ff;box-shadow:0 0 24px #9333ea55;display:inline-block;line-height:1.8}.account-list{display:grid;gap:10px;margin-top:14px}.account-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #e2d4f5;border-radius:12px;background:#fbf8ff}.account-row h4{margin:0 0 5px;color:#32104f}.account-row p{margin:0;color:#766783;font-size:12px}.account-row .price{white-space:nowrap}.group-cover{min-height:145px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#6d28a8,#160b27 70%);color:#f3e8ff;text-align:center;padding:20px;font-size:19px;font-weight:800}.group-count{font-size:11px;color:#e9d5ff;background:#341052;border:1px solid #9b5cff;padding:5px 9px;border-radius:20px}`;document.head.appendChild(st);const hero=document.querySelector('.hero .hg>div');if(hero&&!hero.querySelector('.banner-callout')){const b=document.createElement('div');b.className='banner-callout';b.innerHTML='🎣 DANH SÁCH CÀY THUÊ<br><span style="font-weight:500">Liên hệ Admin để được tư vấn</span>';hero.appendChild(b);}})();
 function openProductDetail(groupKey){const items=db.products.filter(x=>x.available&&!x.hidden&&(String(x.groupName||x.name).trim()===groupKey));if(!items.length)return toast('Sản phẩm này hiện không còn hàng.');const title=items[0].groupName||items[0].name;modal('Danh sách tài khoản · '+esc(title),`<div><h3 style="margin:4px 0 8px;color:#32104f">${esc(title)}</h3><p style="color:#766783">Có ${items.length} tài khoản đang mở bán. Chọn tài khoản muốn mua:</p><div class="account-list">${items.map(p=>`<div class="account-row"><div style="min-width:0"><h4>${esc(p.name)}</h4><p>${esc(p.desc||'Tài khoản Play Together')}</p><b class="price" style="color:#7628bd">${cash(p.price)}</b></div><button class="btn primary" onclick="closeModal();buy(${p.id})">Mua</button></div>`).join('')}</div></div>`);}
 const groupedProductsView=productsView;
-productsView=function(){let q=(document.getElementById('search')?.value||'').toLowerCase().trim(),cat=document.getElementById('categoryFilter')?.value||'',min=Number(document.getElementById('minPrice')?.value||0),max=Number(document.getElementById('maxPrice')?.value||0);let a=db.products.filter(p=>p.available&&!p.hidden&&(`${p.name} ${p.groupName||''} ${p.desc||''}`).toLowerCase().includes(q)&&(!cat||(p.category||'Play Together')===cat)&&(!min||p.price>=min)&&(!max||p.price<=max));let sort=document.getElementById('sort')?.value;if(sort==='l')a.sort((x,y)=>x.price-y.price);if(sort==='h')a.sort((x,y)=>y.price-x.price);let groups=new Map();a.forEach(p=>{let k=String(p.groupName||p.name).trim()||p.name;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)});let el=document.getElementById('products');if(!el)return;el.innerHTML=groups.size?[...groups.entries()].map(([k,items])=>{let p=items[0],low=Math.min(...items.map(x=>Number(x.price)||0)),high=Math.max(...items.map(x=>Number(x.price)||0));return `<article class="card product" role="button" tabindex="0" data-group="${esc(k)}" style="cursor:pointer"><div class="prodimg">${p.photo?`<img src="${p.photo}" alt="${esc(k)}" style="width:100%;height:190px;object-fit:cover">`:`<div class="group-cover">${esc(k)}</div>`}</div><div class="prodbody"><div class="prod-badges"><span class="prod-badge">${esc(p.category||'Play Together')}</span><span class="group-count">${items.length} tài khoản</span>${p.tag?`<span class="prod-badge ${p.tag==='HOT'?'hot':(['NEW','MỚI'].includes(String(p.tag||'').toUpperCase())?'new':'')}">${esc(p.tag)}</span>`:''}</div><h3>${esc(k)}</h3><p class="muted">${esc(p.desc||'Chọn để xem danh sách tài khoản bên trong.').slice(0,105)}</p><div class="productfoot"><span class="price">${low===high?cash(low):cash(low)+' - '+cash(high)}</span><button class="btn primary" type="button" onclick="openProductDetail(${JSON.stringify(k).replace(/"/g,'&quot;')})">Xem ${items.length} tài khoản</button></div></div></article>`}).join(''):'<div class="panel">Không tìm thấy tài khoản phù hợp. Hãy thử thay đổi bộ lọc.</div>';el.querySelectorAll('.product[data-group]').forEach(card=>{const go=()=>openProductDetail(card.dataset.group);card.addEventListener('click',e=>{if(e.target.closest('button,a,input,select'))return;go()});card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});if(typeof cartCount==='function')cartCount();};
+productsView=function(){let q=(document.getElementById('search')?.value||'').toLowerCase().trim(),cat=document.getElementById('categoryFilter')?.value||'',min=Number(document.getElementById('minPrice')?.value||0),max=Number(document.getElementById('maxPrice')?.value||0);let a=db.products.filter(p=>p.available&&!p.hidden&&(`${p.name} ${p.groupName||''} ${p.desc||''}`).toLowerCase().includes(q)&&(!cat||(p.category||'Play Together')===cat)&&(!min||p.price>=min)&&(!max||p.price<=max));let sort=document.getElementById('sort')?.value;if(sort==='l')a.sort((x,y)=>x.price-y.price);if(sort==='h')a.sort((x,y)=>y.price-x.price);let groups=new Map();a.forEach(p=>{let k=String(p.groupName||p.name).trim()||p.name;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)});let el=document.getElementById('products');if(!el)return;el.innerHTML=groups.size?[...groups.entries()].map(([k,items])=>{let p=items[0],low=Math.min(...items.map(x=>Number(x.price)||0)),high=Math.max(...items.map(x=>Number(x.price)||0));return `<article class="card product" role="button" tabindex="0" data-group="${esc(k)}" style="cursor:pointer"><div class="prodimg">${p.photo?`<img src="${p.photo}" alt="${esc(k)}" style="width:100%;height:190px;object-fit:cover">`:`<div class="group-cover">${esc(k)}</div>`}</div><div class="prodbody"><div class="prod-badges"><span class="prod-badge">${esc(p.category||'Play Together')}</span><span class="group-count">${items.length} tài khoản</span>${p.tag?`<span class="prod-badge ${p.tag==='HOT'?'hot':(['NEW','MỚI'].includes(String(p.tag||'').toUpperCase())?'new':'')}">${esc(p.tag)}</span>`:''}</div><h3>${esc(k)}</h3><p class="muted">${esc(p.desc||'Chọn để xem danh sách tài khoản bên trong.').slice(0,105)}</p><div class="productfoot"><span class="price">${low===high?cash(low):cash(low)+' - '+cash(high)}</span><button class="btn primary" type="button" onclick="openProductDetail(${JSON.stringify(k).replace(/"/g,'&quot;')})">Xem ${items.length} tài khoản</button></div></div></article>`}).join(''):'<div class="panel">Không tìm thấy tài khoản phù hợp. Hãy thử thay đổi bộ lọc.</div>';el.querySelectorAll('.product[data-group]').forEach(card=>{const go=()=>openProductDetail(card.dataset.group);card.addEventListener('click',e=>{if(e.target.closest('button,a,input,select'))return;go()});card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});};
 productsView();
 </script>
 
@@ -331,57 +331,7 @@ adminPage=function(pg,b){
 #modal #mbody{padding:20px;color:#dbe5f3}#modal .field{width:100%;min-height:48px;border-radius:13px;padding:12px 14px;background:#0b1220;border:1px solid #475569;color:#fff;outline:none}#modal .field:focus{border-color:#fb7185;box-shadow:0 0 0 3px #fb718522}
 .q-confirm{text-align:center}.q-icon{width:66px;height:66px;margin:0 auto 12px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(135deg,#7c2d42,#263c60);font-size:32px;box-shadow:0 0 28px #fb718533}.q-confirm h3{margin:8px 0;color:#fff;font-size:21px}.q-confirm p{color:#aebbd0;line-height:1.55}.q-total{display:flex;justify-content:space-between;align-items:center;padding:15px;margin:17px 0;border:1px solid #ffffff1c;border-radius:14px;background:#ffffff09}.q-total b{color:#fb7185;font-size:21px}.q-hint{font-size:12px}.q-actions{display:flex;gap:10px;margin-top:18px}.q-btn{flex:1;min-height:47px;border:0;border-radius:13px;font-weight:800;cursor:pointer}.q-cancel{background:#263449;color:#dce6f5}.q-go{background:linear-gradient(110deg,#f43f5e,#be123c);color:#fff;box-shadow:0 8px 20px #e11d3540}.q-coupon-head{font-weight:800;color:#fff;margin-bottom:7px}.q-coupon-note{font-size:12px;color:#9eacc1;margin:8px 0 16px}.q-summary{display:grid;gap:9px;padding:14px;border:1px solid #ffffff18;border-radius:14px;background:#ffffff08}.q-summary div{display:flex;justify-content:space-between;gap:12px}.q-summary .grand{padding-top:10px;margin-top:3px;border-top:1px solid #ffffff20;font-weight:900;color:#fff}.q-summary .grand b{color:#fb7185;font-size:20px}
 </style>
-<script id="qphan-checkout-custom-modal">
-(()=>{
- window.qphanCheckoutState=null;
- window.checkoutCart=function(){
-  const u=me();if(!u)return loginBox();
-  const items=(window.shopCart||[]).map(id=>db.products.find(p=>p.id===id&&p.available&&!p.hidden)).filter(Boolean);
-  if(!items.length)return toast('Giỏ hàng không còn sản phẩm hợp lệ.');
-  const subtotal=items.reduce((n,p)=>n+Number(p.price),0);
-  window.qphanCheckoutState={items,subtotal};
-  modal('Thanh toán đơn hàng',`<div class="q-checkout">
-   <div class="q-coupon-head">🏷️ Mã giảm giá</div>
-   <div class="q-coupon-entry"><input class="field" id="qCouponInput" placeholder="Nhập mã giảm giá..." autocomplete="off" value="${(window.qphanCheckoutState.couponCode||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"><button class="q-apply" onclick="qphanApplyCoupon()">Áp dụng</button></div>
-   <div class="q-coupon-note" id="qCouponNote">Nhập mã ưu đãi nếu bạn có. Có thể bỏ trống.</div>
-   <div class="q-summary"><div><span>Số lượng tài khoản</span><b>${items.length}</b></div><div><span>Tạm tính</span><b>${cash(subtotal)}</b></div><div><span>Giảm giá</span><b id="qDiscountPreview">−${cash(window.qphanCheckoutState.discount||0)}</b></div><div class="grand"><span>Tổng thanh toán</span><b id="qTotalPreview">${cash(subtotal-(window.qphanCheckoutState.discount||0))}</b></div></div>
-   <div class="q-pay-caption">CHỌN PHƯƠNG THỨC THANH TOÁN</div>
-   <button class="q-pay q-pay-qr" onclick="closeModal();topupBox()"><span>▦</span><span><b>Quét QR ngân hàng</b><small>Nạp tiền vào ví bằng chuyển khoản</small></span><i>›</i></button>
-   <button class="q-pay q-pay-wallet" onclick="qphanReviewCheckout()"><span>▣</span><span><b>Thanh toán bằng ví</b><small>Sử dụng số dư tài khoản của bạn</small></span><i>›</i></button>
-   <div class="q-secure">🔒 Giao dịch an toàn và bảo mật</div>
-   <div class="q-actions"><button class="q-btn q-cancel" onclick="closeModal()">Hủy</button></div>
-  </div>`);
- };
- window.qphanApplyCoupon=function(){
-  const st=window.qphanCheckoutState;if(!st)return;
-  const code=(document.getElementById('qCouponInput')?.value||'').trim().toUpperCase();
-  const coupon=code?db.coupons.find(x=>x.code===code&&couponUsable(x)):null;
-  if(code&&!coupon){st.couponCode=code;st.coupon=null;st.discount=0;const d=document.getElementById('qDiscountPreview'),t=document.getElementById('qTotalPreview');if(d)d.textContent='−'+cash(0);if(t)t.textContent=cash(st.subtotal);const note=document.getElementById('qCouponNote');if(note){note.textContent='Mã không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại.';note.classList.add('is-error');}return toast('Mã giảm giá không hợp lệ hoặc đã hết hạn.');}
-  st.couponCode=code;st.coupon=coupon;st.discount=coupon?couponDiscount(coupon,st.subtotal):0;
-  const note=document.getElementById('qCouponNote');if(note){note.textContent=coupon?`Đã áp dụng ${coupon.code} · Tiết kiệm ${cash(st.discount)}.`:'Bạn chưa nhập mã giảm giá.';note.classList.remove('is-error');note.classList.add('is-success');}
-  const d=document.getElementById('qDiscountPreview'),t=document.getElementById('qTotalPreview');
-  if(d)d.textContent='−'+cash(st.discount);if(t)t.textContent=cash(st.subtotal-st.discount);
-  toast(coupon?'Áp dụng mã giảm giá thành công.':'Đã bỏ mã giảm giá.');
- };
- window.qphanReviewCheckout=function(){
-  const st=window.qphanCheckoutState;if(!st)return;
-  const input=document.getElementById('qCouponInput');const code=(input?input.value:(st.couponCode||'')).trim().toUpperCase();
-  if(code!==st.couponCode){st.couponCode=code;const coupon=code?db.coupons.find(x=>x.code===code&&couponUsable(x)):null;if(code&&!coupon)return toast('Mã giảm giá không hợp lệ hoặc đã hết hạn.');st.coupon=coupon;st.discount=coupon?couponDiscount(coupon,st.subtotal):0;}
-  const discount=st.discount||0,total=st.subtotal-discount;st.total=total;
-  const u=me();
-  modal('Kiểm tra thanh toán',`<div class="q-summary"><div><span>Số lượng</span><b>${st.items.length} tài khoản</b></div><div><span>Tạm tính</span><b>${cash(st.subtotal)}</b></div><div><span>Giảm giá</span><b style="color:#34d399">−${cash(discount)}</b></div><div class="grand"><span>Cần thanh toán</span><b>${cash(total)}</b></div><div><span>Số dư hiện tại</span><b>${cash(u.balance)}</b></div></div><div class="q-actions"><button class="q-btn q-cancel" onclick="checkoutCart()">Quay lại</button><button class="q-btn q-go" onclick="qphanCompleteCheckout()">🔒 Mua bằng ví</button></div>`);
- };
- window.qphanCompleteCheckout=function(){
-  const st=window.qphanCheckoutState,u=me();if(!st||!u)return;
-  if(st.couponCode){const current=db.coupons.find(x=>x.code===st.couponCode&&couponUsable(x));if(!current)return toast('Mã giảm giá không còn hiệu lực. Vui lòng quay lại giỏ hàng.');const discount=couponDiscount(current,st.subtotal);if(discount!==st.discount)return toast('Mức giảm đã thay đổi. Vui lòng quay lại giỏ hàng.');st.coupon=current;}
-  if(Number(u.balance)<st.total){modal('Số dư chưa đủ',`<div class="q-confirm"><div class="q-icon">💳</div><h3>Chưa thể thanh toán</h3><p>Bạn cần thêm <b style="color:#fb7185">${cash(st.total-Number(u.balance))}</b> để hoàn tất đơn hàng.</p><div class="q-actions"><button class="q-btn q-cancel" onclick="closeModal()">Đóng</button><button class="q-btn q-go" onclick="closeModal();topupBox()">Nạp tiền</button></div></div>`);return;}
-  u.balance=Number(u.balance)-st.total;const now=new Date().toLocaleString('vi-VN');
-  st.items.forEach((p,i)=>{p.available=false;p.hidden=true;p.soldAt=new Date().toISOString();db.orders.push({id:Date.now()+i,userId:u.id,productId:p.id,name:p.name,price:p.price-(i===0?st.discount:0),originalPrice:p.price,discount:i===0?st.discount:0,coupon:st.coupon?st.coupon.code:'',user:p.user,pass:p.pass,date:now});});
-  if(st.coupon)st.coupon.used=(st.coupon.used||0)+1;window.shopCart=[];window.qphanCheckoutState=null;save();cartCount();closeModal();productsView();nav();
-  modal('Thanh toán thành công',`<div class="q-confirm"><div class="q-icon">🎉</div><h3>Đơn hàng đã hoàn tất!</h3><p>Thông tin tài khoản đã mua được lưu trong mục <b>Tài khoản của tôi → Đã mua</b>.</p><button class="q-btn q-go" style="width:100%;margin-top:12px" onclick="closeModal()">Hoàn tất</button></div>`);
- };
-})();
-</script>
+
 
 
 <style id="qphan-checkout-blue-refresh">
@@ -426,20 +376,14 @@ adminPage=function(pg,b){
 <script>
 /* Checkout UI replacement: inline coupon entry, no browser prompt/confirm. */
 window.__checkoutDraft = null;
-function openCheckoutUI(kind, productId){
+function openCheckoutUI(productId){
   const u=me();
   if(!u) return loginBox();
-  let items=[];
-  if(kind==='single'){
-    const p=db.products.find(x=>x.id===productId&&x.available&&!x.hidden);
-    if(!p) return toast('Sản phẩm không còn.');
-    if(!p.user||!p.pass) return toast('Shop đang cập nhật thông tin bàn giao tài khoản. Vui lòng liên hệ Zalo trước khi mua.');
-    items=[p];
-  } else {
-    items=(window.shopCart||[]).map(id=>db.products.find(p=>p.id===id&&p.available&&!p.hidden)).filter(Boolean);
-    if(!items.length) return toast('Giỏ hàng không còn sản phẩm hợp lệ.');
-  }
-  window.__checkoutDraft={kind,items,code:'',coupon:null};
+  const p=db.products.find(x=>x.id===productId&&x.available&&!x.hidden);
+  if(!p) return toast('Sản phẩm không còn.');
+  if(!p.user||!p.pass) return toast('Shop đang cập nhật thông tin bàn giao tài khoản. Vui lòng liên hệ Zalo trước khi mua.');
+  const items=[p];
+  window.__checkoutDraft={kind:'single',items,code:'',coupon:null};
   renderCheckoutUI();
 }
 function renderCheckoutUI(message=''){
@@ -447,7 +391,7 @@ function renderCheckoutUI(message=''){
   const subtotal=d.items.reduce((n,p)=>n+Number(p.price||0),0);
   const discount=0;
   const total=Math.max(0,subtotal-discount);
-  const itemLabel=d.kind==='single'?'Tài khoản đang chọn':`Giỏ hàng (${d.items.length} tài khoản)`;
+  const itemLabel='Tài khoản đang chọn';
   modal('Thanh toán',`
     <style>
       .checkout-ui{color:#eaf4ff}.checkout-ui .checkout-item{background:linear-gradient(135deg,#102d55,#091b38);border:1px solid #245b91;border-radius:14px;padding:13px;margin:10px 0 16px}
@@ -494,14 +438,11 @@ function completeCheckoutUI(){
       coupon:d.coupon?d.coupon.code:'',user:p.user,pass:p.pass,date:now});
   });
   if(d.coupon)d.coupon.used=(d.coupon.used||0)+1;
-  if(d.kind==='cart')window.shopCart=[];
   window.__checkoutDraft=null;save();closeModal();
-  if(typeof cartCount==='function')cartCount();
   productsView();nav();
-  toast(d.kind==='cart'?'Thanh toán giỏ hàng thành công. Xem thông tin trong Tài khoản của tôi.':'Mua thành công! Tài khoản đã được gỡ khỏi gian hàng. Mở khu vực cá nhân để xem thông tin.');
+  toast('Mua thành công! Tài khoản đã được gỡ khỏi gian hàng. Mở khu vực cá nhân để xem thông tin.');
 }
-function buy(id){openCheckoutUI('single',id);}
-function checkoutCart(){openCheckoutUI('cart');}
+function buy(id){openCheckoutUI(id);}
 </script>
 <script id="qphan-396-admin-customer-features">
 /* ShopQPhan 3.96 - order tracking, admin notifications, revenue, refunds, VIP, backup */
