@@ -18,19 +18,26 @@ html,body{margin:0;min-height:100%;background:#0b1420;color:#dce7f5;font:15px Ar
  const status=document.getElementById('loading');
  try{
   const paths=Array.from({length:22},(_,i)=>'shopqphan-source/part-'+String(i+1).padStart(2,'0')+'.txt');
+  let completed=0;
   const parts=await Promise.all(paths.map(async path=>{
    let lastError;
    for(let attempt=0;attempt<3;attempt++){
     try{
-     const response=await fetch('./'+path+'?v=20261222-live-6',{cache:'no-store'});
-     if(!response.ok)throw new Error(path+' (HTTP '+response.status+')');
-     return await response.text();
+     const controller=new AbortController();
+     const timer=setTimeout(()=>controller.abort(),20000);
+     try{
+      const response=await fetch('./'+path+'?v=20261224-load-1',{signal:controller.signal});
+      if(!response.ok)throw new Error(path+' (HTTP '+response.status+')');
+      const part=await response.text();
+      completed++;status.textContent='Đang mở cửa hàng… '+completed+'/'+paths.length;
+      return part;
+     }finally{clearTimeout(timer);}
     }catch(error){
      lastError=error;
      if(attempt<2)await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
     }
    }
-   throw lastError||new Error('Không tải được '+path);
+   throw new Error('Không tải được '+path+' sau 3 lần thử. Vui lòng tải lại trang.');
   }));
   let html=parts.join('').replace('shopqphan-auth-form-fix.js?v=20261220-0129','shopqphan-auth-form-fix.js?v=20261222-history-2');
   // Rename the visible storefront labels without changing category keys or product data.
