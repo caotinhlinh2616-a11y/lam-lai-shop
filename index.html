@@ -62,6 +62,7 @@ html,body{margin:0;min-height:100%;background:#0b1420;color:#dce7f5;font:15px Ar
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();`;
   readyHtml=readyHtml.replace('</body>',()=>'<script>'+labelFix+'<'+'/script></body>');
+  readyHtml=readyHtml.replace('</body>',()=>'<script>'+editorSource+'<'+'/script></body>');
   document.open();
   document.write(readyHtml);
   document.close();
