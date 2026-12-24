@@ -651,6 +651,44 @@ body.qphan-light #modal .modalhead .x{
 body:not(.qphan-light) #modal .modalhead .x{
  background:#ffffff12!important;color:#e6f1ff!important;border:1px solid #ffffff24!important;
 }
+
+/* FINAL storefront background override: remove legacy theme/backdrop layers. */
+html,body{
+ background-color:#071426!important;
+ background-image:radial-gradient(ellipse at 12% 0%,rgba(25,105,173,.18),transparent 38%),linear-gradient(180deg,#071426 0%,#091a2d 55%,#071426 100%)!important;
+ background-attachment:fixed!important;
+}
+body::before,body::after,html::before,html::after{
+ content:none!important;display:none!important;background:none!important;filter:none!important;
+}
+body:not(.qphan-light) #sanpham,
+body:not(.qphan-light) main,
+body:not(.qphan-light) .main,
+body:not(.qphan-light) .container,
+body:not(.qphan-light) .wrap{
+ background-color:transparent!important;
+ background-image:none!important;
+}
+body:not(.qphan-light) .hero{
+ background:linear-gradient(135deg,#0b2038 0%,#102d4d 55%,#0a1a2d 100%)!important;
+ color:#f4f8ff!important;
+}
+body.qphan-light,html:has(body.qphan-light){
+ background-color:#f5f7fb!important;
+ background-image:linear-gradient(180deg,#f5f7fb 0%,#edf2f8 100%)!important;
+}
+body.qphan-light #sanpham,
+body.qphan-light main,
+body.qphan-light .main,
+body.qphan-light .container,
+body.qphan-light .wrap{
+ background-color:transparent!important;
+ background-image:none!important;
+}
+body.qphan-light .hero{
+ background:linear-gradient(135deg,#eaf4ff 0%,#f7faff 55%,#edf4fb 100%)!important;
+ color:#172033!important;
+}
 </style>
 
 <script>
