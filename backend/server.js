@@ -112,13 +112,13 @@ app.get('/products/:id/accounts', asyncRoute(async (req, res) => {
   if (productError) throw productError;
   if (!product) return res.status(404).json({ success: false, message: 'Sản phẩm không tồn tại hoặc đã ẩn.' });
   const { data: accounts, error } = await supabase.from('product_secrets')
-    .select('description,image_url,sale_price')
+    .select('id,description,image_url,sale_price')
     .eq('product_id', req.params.id).eq('status', 'available').eq('is_hidden', false)
     .order('created_at', { ascending: true }).order('id', { ascending: true });
   if (error) throw error;
   res.set('Cache-Control', 'no-store');
   res.json({ success: true, accounts: (accounts || []).map((a, i) => ({
-    number: i + 1, description: a.description || '', image_url: a.image_url || null,
+    id: a.id, number: i + 1, description: a.description || '', image_url: a.image_url || null,
     sale_price: a.sale_price
   })) });
 }));
@@ -214,15 +214,21 @@ app.post('/webhooks/sepay', express.raw({ type: 'application/json', limit: '256k
 
 app.post('/purchase', requireUser, json, asyncRoute(async (req, res) => {
   const productId = String(req.body?.product_id || '');
+  const accountId = String(req.body?.account_id || '');
   if (!/^[0-9a-f-]{36}$/i.test(productId)) return res.status(400).json({ success: false, message: 'Mã sản phẩm không hợp lệ.' });
-  const code=String(req.body?.coupon||'').trim().toUpperCase();
-  const { data, error } = await supabase.rpc(code?'purchase_with_coupon':'purchase_product', {
-    p_user_id: req.user.id, p_product_id: productId, ...(code?{p_code:code}:{})
-  });
+  let data, error;
+  if (accountId) {
+    if (!/^[0-9a-f-]{36}$/i.test(accountId)) return res.status(400).json({ success: false, message: 'Mã tài khoản không hợp lệ.' });
+    ({ data, error } = await supabase.rpc('purchase_specific_account', { p_user_id: req.user.id, p_product_id: productId, p_account_id: accountId }));
+  } else {
+    const code=String(req.body?.coupon||'').trim().toUpperCase();
+    ({ data, error } = await supabase.rpc(code?'purchase_with_coupon':'purchase_product', { p_user_id: req.user.id, p_product_id: productId, ...(code?{p_code:code}:{}) }));
+  }
   if (error) {
     const message = String(error.message || '');
-    if (message.includes('Invalid coupon')) return res.status(400).json({success:false,message:'Mã giảm giá không hợp lệ hoặc đã hết hạn.'});
+    if (message.includes('Account unavailable')) return res.status(409).json({ success: false, message: 'Tài khoản này vừa được mua hoặc không còn hiển thị.' });
     if (message.includes('Insufficient wallet balance')) return res.status(409).json({ success: false, message: 'Số dư ví không đủ.' });
+    if (message.includes('Invalid coupon')) return res.status(400).json({success:false,message:'Mã giảm giá không hợp lệ hoặc đã hết hạn.'});
     if (message.includes('Product unavailable') || message.includes('Product out of stock')) return res.status(409).json({ success: false, message: 'Sản phẩm đã hết hoặc không còn bán.' });
     throw error;
   }
