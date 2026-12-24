@@ -599,6 +599,58 @@ body.qphan-light #modal .qs-account-grid .panel p{color:#657086!important}
 .qs-account-grid p{font-size:12px!important;margin:0!important;overflow-wrap:anywhere}
 .qs-account-grid b{font-size:14px!important}
 .qs-account-grid button{width:100%;font-size:12px!important;min-height:32px!important;padding:6px 3px!important;margin-top:auto}
+
+/* Account-detail dialog follows the same light/dark palette as the theme toggle. */
+body:not(.qphan-light) #modal .modal{
+ background:linear-gradient(155deg,#122b4b 0%,#0b1b32 58%,#081426 100%)!important;
+ color:#f4f8ff!important;border-color:#31618f!important;
+}
+body:not(.qphan-light) #modal .modalhead{
+ background:linear-gradient(100deg,#15365e,#102642)!important;
+ border-bottom-color:#31618f!important;
+}
+body:not(.qphan-light) #modal .modalhead h3,
+body:not(.qphan-light) #modal #mbody,
+body:not(.qphan-light) #modal #mbody p,
+body:not(.qphan-light) #modal #mbody h2,
+body:not(.qphan-light) #modal #mbody h3,
+body:not(.qphan-light) #modal #mbody b,
+body:not(.qphan-light) #modal #mbody strong,
+body:not(.qphan-light) #modal #mbody .small{
+ color:#e6f1ff!important;
+}
+body:not(.qphan-light) #modal #mbody .panel{
+ background:#142b45!important;color:#e6f1ff!important;
+ border:1px solid #315477!important;
+}
+body.qphan-light #modal .modal{
+ background:#fff!important;color:#172033!important;
+ border-color:#dce5ef!important;box-shadow:0 20px 70px #172b4d26!important;
+}
+body.qphan-light #modal .modalhead{
+ background:linear-gradient(100deg,#edf3fa,#f8fafc)!important;
+ border-bottom:1px solid #dce5ef!important;
+}
+body.qphan-light #modal .modalhead h3,
+body.qphan-light #modal #mbody,
+body.qphan-light #modal #mbody p,
+body.qphan-light #modal #mbody h2,
+body.qphan-light #modal #mbody h3,
+body.qphan-light #modal #mbody b,
+body.qphan-light #modal #mbody strong,
+body.qphan-light #modal #mbody .small{
+ color:#182230!important;
+}
+body.qphan-light #modal #mbody .panel{
+ background:#f5f7fb!important;color:#182230!important;
+ border:1px solid #dce5ef!important;box-shadow:0 3px 14px #24364b08!important;
+}
+body.qphan-light #modal .modalhead .x{
+ background:#f1f5f9!important;color:#26364d!important;border:1px solid #cbd5e1!important;
+}
+body:not(.qphan-light) #modal .modalhead .x{
+ background:#ffffff12!important;color:#e6f1ff!important;border:1px solid #ffffff24!important;
+}
 </style>
 
 <script>
