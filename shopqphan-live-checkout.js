@@ -23,13 +23,12 @@
    .then(async r=>{const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Không tải được tài khoản.');return d;})
    .then(d=>{
     const accounts=d.accounts||[];
-    const cards=accounts.map(a=>'<article class="qp-account-tile">'+(a.image_url?'<img src="'+esc(a.image_url)+'" alt="">':'')+'<div class="qp-account-name">Tài khoản #'+a.number+'</div>'+(a.description?'<div class="qp-account-desc">'+esc(a.description)+'</div>':'')+'<div class="qp-account-price">'+money(a.sale_price??product.price)+'</div></article>').join('');
+    const cards=accounts.map(a=>'<article class="qp-account-tile">'+(a.image_url?'<img src="'+esc(a.image_url)+'" alt="">':'')+'<div class="qp-account-name">Tài khoản #'+a.number+'</div>'+(a.description?'<div class="qp-account-desc">'+esc(a.description)+'</div>':'')+'<div class="qp-account-price">'+money(a.sale_price??product.price)+'</div><button class="btn primary qp-buy-account" data-qp-buy-account="'+esc(a.id)+'">Mua tài khoản này</button></article>').join('');
     const body=accounts.length
-     ?'<p class="small">Có '+accounts.length+' tài khoản đang hiển thị. Chọn mua để hệ thống giao một tài khoản còn hàng.</p><div class="qp-account-grid">'+cards+'</div><div class="qp-account-footer"><b>'+accounts.length+' tài khoản</b><button class="btn primary" id="qpBuyFromShowcase">Mua 1 tài khoản</button></div>'
+     ?'<p class="small">Có '+accounts.length+' tài khoản đang hiển thị. Bấm mua trên đúng thẻ tài khoản bạn chọn.</p><div class="qp-account-grid">'+cards+'</div>'
      :'<p>Hiện mục này đã hết tài khoản.</p>';
     modal('Tài khoản trong mục: '+esc(product.name),body);
-    const buy=document.getElementById('qpBuyFromShowcase');
-    if(buy)buy.onclick=()=>{closeModal();window.qphanBuy(product.id);};
+    document.querySelectorAll('[data-qp-buy-account]').forEach(b=>b.onclick=()=>{const accountId=b.dataset.qpBuyAccount;const selected=accounts.find(a=>String(a.id)===String(accountId));closeModal();if(typeof window.qphanBuyAccount==='function')window.qphanBuyAccount(product.id,accountId,selected?.sale_price??product.price);else toast('Chức năng mua tài khoản chưa sẵn sàng.');});
    })
    .catch(e=>modal('Không tải được tài khoản','<p>'+esc(e.message)+'</p><button class="btn ghost" onclick="closeModal()">Đóng</button>'));
  }
