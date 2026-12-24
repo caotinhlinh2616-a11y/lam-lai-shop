@@ -26,7 +26,7 @@ html,body{margin:0;min-height:100%;background:#0b1420;color:#dce7f5;font:15px Ar
      const controller=new AbortController();
      const timer=setTimeout(()=>controller.abort(),20000);
      try{
-      const response=await fetch('./'+path+'?v=20261224-background-final-2',{signal:controller.signal});
+      const response=await fetch('./'+path+'?v=20261224-remove-demo-overlay-3',{signal:controller.signal});
       if(!response.ok)throw new Error(path+' (HTTP '+response.status+')');
       const part=await response.text();
       completed++;status.textContent='Đang mở cửa hàng… '+completed+'/'+paths.length;
