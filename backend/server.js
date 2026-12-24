@@ -93,36 +93,34 @@ app.get('/admin-check', requireUser, requireAdmin, (_req, res) => res.json({ suc
 app.get('/products', asyncRoute(async (_req, res) => {
   const [{ data: products, error }, { data: inventory, error: inventoryError }] = await Promise.all([
     supabase.from('products').select('id,name,description,price,active,created_at,image_url').eq('active', true).order('created_at', { ascending: false }),
-    supabase.from('product_secrets')
-      .select('id,product_id,description,image_url,sale_price,created_at')
-      .eq('status', 'available').eq('is_hidden', false)
-      .order('created_at', { ascending: true }).order('id', { ascending: true })
+    supabase.from('product_secrets').select('product_id').eq('status', 'available').eq('is_hidden', false)
   ]);
   if (error) throw error;
   if (inventoryError) throw inventoryError;
-  const byProduct = new Map();
-  for (const item of inventory || []) {
-    if (!byProduct.has(item.product_id)) byProduct.set(item.product_id, []);
-    byProduct.get(item.product_id).push({
-      id: item.id,
-      description: item.description || '',
-      image_url: item.image_url || null,
-      sale_price: item.sale_price
-    });
-  }
+  const counts = new Map();
+  for (const item of inventory || []) counts.set(item.product_id, (counts.get(item.product_id) || 0) + 1);
   res.set('Cache-Control', 'no-store');
-  res.json({
-    success: true,
-    products: (products || []).map(product => {
-      const accounts = byProduct.get(product.id) || [];
-      return {
-        ...product,
-        price: accounts[0]?.sale_price ?? product.price,
-        available_accounts: accounts.length,
-        accounts
-      };
-    })
-  });
+  res.json({ success: true, products: (products || []).map(product => ({
+    ...product,
+    available_accounts: counts.get(product.id) || 0
+  })) });
+}));
+
+app.get('/products/:id/accounts', asyncRoute(async (req, res) => {
+  const { data: product, error: productError } = await supabase.from('products')
+    .select('id,active').eq('id', req.params.id).eq('active', true).maybeSingle();
+  if (productError) throw productError;
+  if (!product) return res.status(404).json({ success: false, message: 'Sản phẩm không tồn tại hoặc đã ẩn.' });
+  const { data: accounts, error } = await supabase.from('product_secrets')
+    .select('description,image_url,sale_price')
+    .eq('product_id', req.params.id).eq('status', 'available').eq('is_hidden', false)
+    .order('created_at', { ascending: true }).order('id', { ascending: true });
+  if (error) throw error;
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, accounts: (accounts || []).map((a, i) => ({
+    number: i + 1, description: a.description || '', image_url: a.image_url || null,
+    sale_price: a.sale_price
+  })) });
 }));
 
 app.post('/deposit', requireUser, json, asyncRoute(async (req, res) => {
