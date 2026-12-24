@@ -19,18 +19,18 @@
   panel.innerHTML='<h2>Mua thành công</h2>'+details(o)+(o.game_username&&o.game_password?'<button class="btn primary" data-copy-account>Sao chép tên và mật khẩu</button>':'')+' <button class="btn ghost" data-close-receipt>Đóng</button>';
   overlay.append(panel);document.body.append(overlay);bindCopy(panel,o);panel.querySelector('[data-close-receipt]').onclick=()=>overlay.remove();
  }
- async function buy(id){
+ async function buy(id,accountId,accountPrice){
   if(busy)return;
   try{
    const meData=await api('/me');sync(meData.wallet.balance);
    const list=await fetch(QPHAN_BACKEND_URL+'/products',{cache:'no-store'}).then(r=>r.json());if(!list.success)throw Error('Không tải được sản phẩm.');
    catalog=list.products||[];const p=catalog.find(x=>String(x.id)===String(id));if(!p||!Number(p.available_accounts))throw Error('Sản phẩm đã hết hoặc không còn bán.');
-   modal('Xác nhận mua','<div class="panel"><h3>'+escH(p.name)+'</h3><p>Giá: '+money(p.price)+'</p><p>Số dư: '+money(meData.wallet.balance)+'</p></div><button class="btn primary" id="qpRealConfirm">Xác nhận mua</button> <button class="btn ghost" id="qpRealCancel">Hủy</button>');
+   modal('Xác nhận mua','<div class="panel"><h3>'+escH(p.name)+'</h3><p>Giá: '+money(accountPrice??p.price)+'</p><p>Số dư: '+money(meData.wallet.balance)+'</p></div><button class="btn primary" id="qpRealConfirm">Xác nhận mua</button> <button class="btn ghost" id="qpRealCancel">Hủy</button>');
    document.getElementById('qpRealCancel').onclick=()=>closeModal();
    document.getElementById('qpRealConfirm').onclick=async function(){
     if(busy)return;busy=true;this.disabled=true;
     try{
-     const d=await api('/purchase',{product_id:String(p.id)});const raw=(Array.isArray(d.order)?d.order[0]:d.order)||{};const item=raw.order||raw;let o={...item,id:item.id||item.order_id};
+     const d=await api('/purchase',{product_id:String(p.id),...(accountId?{account_id:String(accountId)}:{})});const raw=(Array.isArray(d.order)?d.order[0]:d.order)||{};const item=raw.order||raw;let o={...item,id:item.id||item.order_id};
      if(!o.game_username||!o.game_password){
       try{
        const history=await api('/orders');
@@ -47,7 +47,7 @@
    };
   }catch(e){toast(e.message);}
  }
- window.buy=buy;window.qphanBuy=buy;
+ window.buy=buy;window.qphanBuy=buy;window.qphanBuyAccount=(productId,accountId,accountPrice)=>buy(productId,accountId,accountPrice);
  window.openCheckoutUI=(kind,id)=>kind==='single'?buy(id):toast('Vui lòng mua trực tiếp tại sản phẩm.');
  window.accountTab=async function(type,b){
   const host=document.getElementById('accountcontent');if(!host)return;const seq=++tabSeq;
