@@ -42,9 +42,17 @@
  window.productsView=async function(){
   const host=document.getElementById('products');if(!host)return;
   const seq=++requestSeq;
-  host.innerHTML='<button type="button" class="qp-public-account-entry" id="qpPublicAccountEntry">Xem tài khoản</button>';
-  const button=host.querySelector('#qpPublicAccountEntry');
-  button.onclick=openAllAccounts;
+  const renderEntry=()=>{
+   if(!host.isConnected)return;
+   if(host.children.length===1&&host.firstElementChild?.id==='qpPublicAccountEntry')return;
+   host.innerHTML='<button type="button" class="qp-public-account-entry" id="qpPublicAccountEntry">Xem tài khoản</button>';
+   host.querySelector('#qpPublicAccountEntry').onclick=openAllAccounts;
+  };
+  renderEntry();
+  if(!host.dataset.qpEntryGuard){
+   host.dataset.qpEntryGuard='1';
+   new MutationObserver(()=>renderEntry()).observe(host,{childList:true,subtree:false});
+  }
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>window.productsView(),{once:true});else window.productsView();
 })();
