@@ -93,19 +93,23 @@ app.get('/admin-check', requireUser, requireAdmin, (_req, res) => res.json({ suc
 app.get('/products', asyncRoute(async (_req, res) => {
   const [{ data: products, error }, { data: inventory, error: inventoryError }] = await Promise.all([
     supabase.from('products').select('id,name,description,price,active,created_at,image_url').eq('active', true).order('created_at', { ascending: false }),
-    supabase.from('product_secrets').select('product_id').eq('status', 'available').eq('is_hidden', false)
+    supabase.from('product_secrets').select('product_id,status,is_hidden')
   ]);
   if (error) throw error;
   if (inventoryError) throw inventoryError;
   const counts = new Map();
-  for (const item of inventory || []) counts.set(item.product_id, (counts.get(item.product_id) || 0) + 1);
+  for (const item of inventory || []) {
+    const count = counts.get(item.product_id) || { available: 0, sold: 0 };
+    if (item.status === 'available' && item.is_hidden === false) count.available++;
+    if (item.status === 'sold') count.sold++;
+    counts.set(item.product_id, count);
+  }
   res.set('Cache-Control', 'no-store');
-  res.json({ success: true, products: (products || []).map(product => ({
-    ...product,
-    available_accounts: counts.get(product.id) || 0
-  })) });
+  res.json({ success: true, products: (products || []).map(product => {
+    const count = counts.get(product.id) || { available: 0, sold: 0 };
+    return { ...product, available_accounts: count.available, sold_accounts: count.sold };
+  }) });
 }));
-
 app.get('/products/:id/accounts', asyncRoute(async (req, res) => {
   const { data: product, error: productError } = await supabase.from('products')
     .select('id,active').eq('id', req.params.id).eq('active', true).maybeSingle();
