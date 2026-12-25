@@ -5,8 +5,14 @@
  let catalog=[],requestSeq=0;
  const style=document.createElement('style');
  style.textContent=`
- .qp-showcase-card .prodbody{display:flex;flex-direction:column;gap:7px}
- .qp-showcase-card .qp-showcase-action{width:100%;margin-top:4px}
+ .qp-showcase-card{overflow:hidden;border:1px solid var(--border,#38516b);border-radius:16px;background:var(--panel,#17283b)}
+ .qp-showcase-card .prodimg{height:132px;overflow:hidden;background:#101d2b}
+ .qp-showcase-card .prodimg img{width:100%;height:100%;object-fit:cover;display:block}
+ .qp-showcase-card .prodbody{display:flex;flex-direction:column;gap:8px;padding:12px}
+ .qp-showcase-card .prodbody h3{margin:0;font-size:15px}
+ .qp-showcase-card .qp-category-count{font-size:12px;color:var(--muted,#a8b8c9);margin:0}
+ .qp-showcase-card .qp-showcase-action{width:100%;margin-top:3px}
+ .qp-showcase-card .qp-showcase-action:disabled{opacity:.7;cursor:default}
  .qp-account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
  .qp-account-tile{min-width:0;padding:9px;border:1px solid var(--border,#38516b);border-radius:11px;background:var(--panel,#17283b);display:flex;flex-direction:column;gap:6px}
  .qp-account-tile img{width:100%;height:88px;object-fit:cover;border-radius:7px}
@@ -44,7 +50,7 @@
    const cat=document.getElementById('categoryFilter')?.value||'';
    const min=Number(document.getElementById('minPrice')?.value||0),max=Number(document.getElementById('maxPrice')?.value||0);
    const list=catalog.filter(p=>String(p.name||'').toLowerCase().includes(q)&&(!cat||(p.category||'Play Together')===cat)&&(!min||p.price>=min)&&(!max||p.price<=max));
-   host.innerHTML=list.map(p=>'<article class="card product qp-showcase-card"><div class="prodimg">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="">':'<div class="qphan-product-placeholder">TÀI KHOẢN GAME</div>')+'</div><div class="prodbody"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||'')+'</p><p>'+(Number(p.available_accounts)>0?'Có '+Number(p.available_accounts)+' tài khoản':'Đã bán hết')+'</p><button class="btn primary qp-showcase-action" data-qp-show="'+esc(p.id)+'" '+(Number(p.available_accounts)>0?'':'disabled')+'>'+(Number(p.available_accounts)>0?'Xem tài khoản':'Đã bán hết')+'</button></div></article>').join('')||'<p>Chưa có mục trưng bày.</p>';
+   host.innerHTML=list.map(p=>{const count=Number(p.available_accounts)||0;return '<article class="card product qp-showcase-card"><div class="prodimg">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'">':'<div class="qphan-product-placeholder">KHO TÀI KHOẢN</div>')+'</div><div class="prodbody"><h3>'+esc(p.name)+'</h3><p class="qp-category-count">'+(count>0?'Đang chứa '+count+' tài khoản':'Kho hiện đang trống')+'</p><button class="btn primary qp-showcase-action" data-qp-show="'+esc(p.id)+'">Mở danh mục</button></div></article>';}).join('')||'<p>Chưa có danh mục tài khoản.</p>';
    host.querySelectorAll('[data-qp-show]').forEach(b=>b.onclick=()=>{const p=catalog.find(x=>String(x.id)===String(b.dataset.qpShow));if(p)openAccountList(p);});
   }catch(e){if(seq===requestSeq&&host.isConnected)host.textContent=e.message;}
  };
