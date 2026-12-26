@@ -37,6 +37,50 @@ body.dark .mobile-nav.open{background:#22263a;color:#eef0fa;border-color:#3b4059
 body.dark .x{background:#292e45;color:#eef0fa;border-color:#3b4059}
 .theme-toggle{width:38px;height:38px;display:grid;place-items:center;border:1px solid #dedfeb;border-radius:10px;background:transparent;color:var(--ink);font-size:18px;line-height:1;flex:0 0 auto}
 body.dark .theme-toggle{border-color:#454a63;color:#f5d77a}
+
+/* Ba bang mau thien nhien: Bau troi, Dai duong, Chieu thu */
+:root{--ink:#17324b;--muted:#627d94;--line:#d8eaf5;--paper:#fff;--accent:#1687c9;--accent2:#55b5e8;--mint:#159b83;--shadow:0 18px 55px #174a6814}
+body{background:#f1f9ff;color:#17324b}
+.header{background:#f7fcff;border-color:#dceef8}
+.hero{background:linear-gradient(115deg,#eff9ff 0%,#dff2ff 55%,#f8fcff 100%);border-color:#dceef8}
+.hero h1 span,.eyebrow,.nav a:hover{color:#1687c9}
+.account-identity strong,.footer strong{color:#17324b}
+.account-identity small,.pmeta b,.choice b,.detail strong,.confirm strong,.qr h3,.qr-code{color:#147db8}
+.primary,.account-login{background:linear-gradient(120deg,#1687c9,#55b5e8);border-color:#1687c9;box-shadow:0 8px 20px #1687c92a}
+.primary:hover{box-shadow:0 11px 25px #1687c93c}
+.soft,.filter.active,.tab.active{background:#e5f4ff;color:#126da6;border-color:#c8e8fb}
+.benefit-icon,.placeholder,.blank{background:linear-gradient(135deg,#e3f4ff,#f4fbff);color:#1687c9}
+.stock{background:#e3f8f1;color:#087c61}
+.theme-toggle{border-color:#c9e3f3;color:#167fb8;background:#f4fbff}
+body[data-theme="ocean"]{--ink:#e9f5ff;--muted:#a6c1d6;--line:#294b65;--paper:#102b43;--accent:#39aee7;--accent2:#79d3f3;--mint:#54d6b1;background:#071c32;color:#e9f5ff}
+body[data-theme="ocean"] .header{background:#0b243b;border-color:#29465f}
+body[data-theme="ocean"] .hero{background:linear-gradient(120deg,#071c32 0%,#103b5b 55%,#0a2944 100%);border-color:#294b65}
+body[data-theme="ocean"] .hero-panel,body[data-theme="ocean"] .catalog,body[data-theme="ocean"] .benefit,body[data-theme="ocean"] .product,body[data-theme="ocean"] .footer,body[data-theme="ocean"] .dialog{background:#102b43;color:#e9f5ff;border-color:#31536d}
+body[data-theme="ocean"] .metric,body[data-theme="ocean"] .field,body[data-theme="ocean"] .filter,body[data-theme="ocean"] .tab,body[data-theme="ocean"] .detail,body[data-theme="ocean"] .confirm,body[data-theme="ocean"] .history-item,body[data-theme="ocean"] .choice,body[data-theme="ocean"] .password-toggle{background:#173852;color:#e9f5ff;border-color:#365a75}
+body[data-theme="ocean"] .nav,body[data-theme="ocean"] .lead,body[data-theme="ocean"] .trust,body[data-theme="ocean"] .section-head p,body[data-theme="ocean"] .pbody p,body[data-theme="ocean"] .benefit p,body[data-theme="ocean"] .footer,body[data-theme="ocean"] .note,body[data-theme="ocean"] .detail p,body[data-theme="ocean"] .history-item>span{color:#a6c1d6}
+body[data-theme="ocean"] .footer{border-color:#294b65}
+body[data-theme="ocean"] .account-identity strong,body[data-theme="ocean"] .footer strong{color:#e9f5ff}
+body[data-theme="ocean"] .mobile-menu,body[data-theme="ocean"] .mobile-nav.open,body[data-theme="ocean"] .x{background:#102b43;color:#e9f5ff;border-color:#365a75}
+body[data-theme="ocean"] .theme-toggle{border-color:#426783;color:#8bdcff;background:#102b43}
+body[data-theme="ocean"] .eyebrow,body[data-theme="ocean"] .hero h1 span,body[data-theme="ocean"] .pmeta b,body[data-theme="ocean"] .choice b,body[data-theme="ocean"] .detail strong,body[data-theme="ocean"] .confirm strong,body[data-theme="ocean"] .qr h3,body[data-theme="ocean"] .qr-code{color:#73d4fa}
+body[data-theme="ocean"] .primary,body[data-theme="ocean"] .account-login{background:linear-gradient(120deg,#087eb8,#27b3df);border-color:#168fc4}
+body[data-theme="ocean"] .soft,body[data-theme="ocean"] .filter.active,body[data-theme="ocean"] .tab.active{background:#173f5d;color:#8bdcff;border-color:#326586}
+body[data-theme="ocean"] .benefit-icon,body[data-theme="ocean"] .placeholder,body[data-theme="ocean"] .blank{background:linear-gradient(135deg,#173f5d,#1b4966);color:#8bdcff}
+body[data-theme="autumn"]{--ink:#503b2b;--muted:#8d7158;--line:#ead8bd;--paper:#fffaf1;--accent:#c47a35;--accent2:#e7a95d;--mint:#648b60;background:#fff8ec;color:#503b2b}
+body[data-theme="autumn"] .header{background:#fffaf1;border-color:#efdfc7}
+body[data-theme="autumn"] .hero{background:linear-gradient(115deg,#fff8e9 0%,#f9e5c7 55%,#fff5e4 100%);border-color:#efdfc7}
+body[data-theme="autumn"] .hero h1 span,body[data-theme="autumn"] .eyebrow,body[data-theme="autumn"] .nav a:hover{color:#b66b2e}
+body[data-theme="autumn"] .hero-panel,body[data-theme="autumn"] .catalog,body[data-theme="autumn"] .benefit,body[data-theme="autumn"] .product,body[data-theme="autumn"] .footer,body[data-theme="autumn"] .dialog{background:#fffdf8;color:#503b2b;border-color:#ead8bd}
+body[data-theme="autumn"] .metric,body[data-theme="autumn"] .field,body[data-theme="autumn"] .filter,body[data-theme="autumn"] .tab,body[data-theme="autumn"] .detail,body[data-theme="autumn"] .confirm,body[data-theme="autumn"] .history-item,body[data-theme="autumn"] .choice,body[data-theme="autumn"] .password-toggle{background:#fff6e8;color:#503b2b;border-color:#ead8bd}
+body[data-theme="autumn"] .nav,body[data-theme="autumn"] .lead,body[data-theme="autumn"] .trust,body[data-theme="autumn"] .section-head p,body[data-theme="autumn"] .pbody p,body[data-theme="autumn"] .benefit p,body[data-theme="autumn"] .footer,body[data-theme="autumn"] .note,body[data-theme="autumn"] .detail p,body[data-theme="autumn"] .history-item>span{color:#8d7158}
+body[data-theme="autumn"] .account-identity strong,body[data-theme="autumn"] .footer strong{color:#503b2b}
+body[data-theme="autumn"] .account-identity small,body[data-theme="autumn"] .pmeta b,body[data-theme="autumn"] .choice b,body[data-theme="autumn"] .detail strong,body[data-theme="autumn"] .confirm strong,body[data-theme="autumn"] .qr h3,body[data-theme="autumn"] .qr-code{color:#ad6429}
+body[data-theme="autumn"] .primary,body[data-theme="autumn"] .account-login{background:linear-gradient(120deg,#bd7132,#e3a252);border-color:#bd7132;box-shadow:0 8px 20px #bd71322a}
+body[data-theme="autumn"] .soft,body[data-theme="autumn"] .filter.active,body[data-theme="autumn"] .tab.active{background:#f8e8cf;color:#99571f;border-color:#edcfaa}
+body[data-theme="autumn"] .benefit-icon,body[data-theme="autumn"] .placeholder,body[data-theme="autumn"] .blank{background:linear-gradient(135deg,#f8e8cf,#fff4e1);color:#b66b2e}
+body[data-theme="autumn"] .theme-toggle{border-color:#e6cba8;color:#a75e26;background:#fff8ed}
+body[data-theme="autumn"] .mobile-menu,body[data-theme="autumn"] .mobile-nav.open,body[data-theme="autumn"] .x{background:#fff6e8;color:#503b2b;border-color:#ead8bd}
+
 </style>
 </head>
 <body>
@@ -78,14 +122,18 @@ const SB='https://tkvtzfsyagylatvmmqwt.supabase.co';
 const KEY='sb_publishable_2LTzmn9PvtWE46DsD9-EDA_q-JvMUon';
 const SESSION_KEY='qphan-store-session-v1';
 const $=s=>document.querySelector(s);
-try{if(localStorage.getItem('shopqphan-theme')==='dark')document.body.classList.add('dark')}catch{}
+const THEMES={sky:{icon:'☁️',label:'Bầu trời',color:'#eaf6ff'},ocean:{icon:'🌊',label:'Đại dương',color:'#071c32'},autumn:{icon:'🍂',label:'Chiều thu',color:'#fff4df'}};
+let currentTheme='sky';
+try{const savedTheme=localStorage.getItem('shopqphan-theme');if(Object.prototype.hasOwnProperty.call(THEMES,savedTheme))currentTheme=savedTheme}catch{}
+function applyTheme(name){currentTheme=Object.prototype.hasOwnProperty.call(THEMES,name)?name:'sky';document.body.dataset.theme=currentTheme;document.body.classList.toggle('dark',currentTheme==='ocean');try{localStorage.setItem('shopqphan-theme',currentTheme)}catch{}const toggle=$('#theme-toggle');if(toggle){toggle.textContent=THEMES[currentTheme].icon;toggle.title='Giao diện: '+THEMES[currentTheme].label+' · Nhấn để đổi';toggle.setAttribute('aria-label','Giao diện hiện tại: '+THEMES[currentTheme].label+'. Nhấn để đổi giao diện.')}document.querySelector('meta[name="theme-color"]')?.setAttribute('content',THEMES[currentTheme].color)}
+applyTheme(currentTheme);
 const money=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
 const date=v=>v?new Date(v).toLocaleString('vi-VN'):'—';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let session=null,products=[],filter='all',busy=false,toastTimer=null;
 try{session=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch{}
 function saveSession(value){session=value||null;try{if(session)localStorage.setItem(SESSION_KEY,JSON.stringify(session));else localStorage.removeItem(SESSION_KEY)}catch{};header()}
-function header(){const host=$('#actions');host.innerHTML='<button class="theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển giao diện sáng tối" title="Chuyển giao diện sáng tối">'+(document.body.classList.contains('dark')?'☀️':'🌙')+'</button>'+(session?'<div class="account-box" aria-label="Tên tài khoản và số dư"><div class="account-identity"><strong id="header-username">Tài khoản</strong><small id="header-balance">Đang tải số dư…</small></div><span class="account-divider" aria-hidden="true"></span><button class="btn account-logout" id="logout" type="button">Thoát</button></div>':'<div class="account-box" aria-label="Đăng nhập hoặc đăng ký"><button class="btn account-login" id="login-register" type="button">Đăng nhập / Đăng ký</button></div>');$('#theme-toggle').addEventListener('click',()=>{const dark=document.body.classList.toggle('dark');try{localStorage.setItem('shopqphan-theme',dark?'dark':'light')}catch{}$('#theme-toggle').textContent=dark?'☀️':'🌙';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#171a29':'#f7f7fb')});$('#login-register')?.addEventListener('click',()=>auth('login'));$('#logout')?.addEventListener('click',()=>{saveSession(null);toast('Bạn đã đăng xuất.')});if(session)loadHeaderAccount()}
+function header(){const host=$('#actions');host.innerHTML='<button class="theme-toggle" id="theme-toggle" type="button" aria-label="Đổi giao diện" title="Đổi giao diện">'+THEMES[currentTheme].icon+'</button>'+(session?'<div class="account-box" aria-label="Tên tài khoản và số dư"><div class="account-identity"><strong id="header-username">Tài khoản</strong><small id="header-balance">Đang tải số dư…</small></div><span class="account-divider" aria-hidden="true"></span><button class="btn account-logout" id="logout" type="button">Thoát</button></div>':'<div class="account-box" aria-label="Đăng nhập hoặc đăng ký"><button class="btn account-login" id="login-register" type="button">Đăng nhập / Đăng ký</button></div>');$('#theme-toggle').addEventListener('click',()=>{const order=['sky','ocean','autumn'];applyTheme(order[(order.indexOf(currentTheme)+1)%order.length])});$('#login-register')?.addEventListener('click',()=>auth('login'));$('#logout')?.addEventListener('click',()=>{saveSession(null);toast('Bạn đã đăng xuất.')});if(session)loadHeaderAccount()}
 async function loadHeaderAccount(){const name=$('#header-username'),balance=$('#header-balance');if(!name||!balance)return;try{const d=await api('/me');const profile=d.profile||{},wallet=d.wallet||{};if(!$('#header-username'))return;name.textContent=profile.display_name||profile.username||profile.email||'Tài khoản';name.title=name.textContent;balance.textContent='Số dư: '+money(wallet.balance);balance.title=balance.textContent}catch(e){if($('#header-username')){$('#header-username').textContent='Tài khoản';$('#header-balance').textContent='Chưa tải được số dư'}}}
 async function refreshSession(){if(!session?.refresh_token)return null;if(Number(session.expires_at||0)>Date.now()/1000+90)return session;const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify({refresh_token:session.refresh_token})}),d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token){saveSession(null);return null}session={...d,expires_at:d.expires_at||Math.floor(Date.now()/1000)+Number(d.expires_in||3600)};try{localStorage.setItem(SESSION_KEY,JSON.stringify(session))}catch{}return session}
 async function api(path,opt={}){if(opt.auth!==false){await refreshSession();if(!session?.access_token)throw Error('Vui lòng đăng nhập để tiếp tục.')}const r=await fetch(API+path,{method:opt.method||'GET',cache:'no-store',headers:{...(opt.body?{'Content-Type':'application/json'}:{}),...(opt.auth===false?{}:{Authorization:'Bearer '+session.access_token})},...(opt.body?{body:JSON.stringify(opt.body)}:{})}),d=await r.json().catch(()=>({}));if(r.status===401&&opt.auth!==false)saveSession(null);if(!r.ok||d.success===false)throw Error(d.message||'Không thể kết nối máy chủ.');return d}
