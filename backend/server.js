@@ -90,6 +90,12 @@ app.post('/auth-login', json, asyncRoute(async (req, res) => {
 
 app.get('/admin-check', requireUser, requireAdmin, (_req, res) => res.json({ success: true, isAdmin: true }));
 
+app.get('/boosting-services', asyncRoute(async (_req, res) => {
+  const { data, error } = await supabase.from('boosting_services').select('id,title,description,price,image_url,created_at').eq('active', true).order('created_at', { ascending: false });
+  if (error) throw error;
+  res.json({ success: true, services: data || [] });
+}));
+
 app.get('/products', asyncRoute(async (_req, res) => {
   const [{ data: products, error }, { data: inventory, error: inventoryError }] = await Promise.all([
     supabase.from('products').select('id,name,description,price,active,created_at,image_url').eq('active', true).order('created_at', { ascending: false }),
@@ -278,6 +284,40 @@ app.get('/orders', requireUser, asyncRoute(async (req, res) => {
       };
     })
   });
+}));
+
+app.get('/admin/boosting-services', requireUser, requireAdmin, asyncRoute(async (_req, res) => {
+  const { data, error } = await supabase.from('boosting_services').select('*').order('created_at', { ascending: false });
+  if (error) throw error;
+  res.json({ success: true, services: data || [] });
+}));
+app.post('/admin/boosting-services', requireUser, requireAdmin, json, asyncRoute(async (req, res) => {
+  const title = String(req.body?.title || '').trim();
+  const description = String(req.body?.description || '');
+  const price = req.body?.price === '' || req.body?.price == null ? null : Number(req.body.price);
+  const image_url = String(req.body?.image_url || '');
+  if (!title) return res.status(400).json({ success: false, message: 'Vui lòng nhập tên dịch vụ.' });
+  if (price !== null && (!Number.isSafeInteger(price) || price < 0)) return res.status(400).json({ success: false, message: 'Giá dịch vụ không hợp lệ.' });
+  if (image_url && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image_url)) return res.status(400).json({ success: false, message: 'Ảnh không hợp lệ.' });
+  const { data, error } = await supabase.from('boosting_services').insert({ title, description, price, image_url, active: true }).select().single();
+  if (error) throw error;
+  res.status(201).json({ success: true, service: data });
+}));
+app.patch('/admin/boosting-services/:id', requireUser, requireAdmin, json, asyncRoute(async (req, res) => {
+  const patch = {};
+  if (typeof req.body?.title === 'string') { const title = req.body.title.trim(); if (!title) return res.status(400).json({ success: false, message: 'Tên dịch vụ không được để trống.' }); patch.title = title; }
+  if (typeof req.body?.description === 'string') patch.description = req.body.description;
+  if (req.body?.price !== undefined) { const price = req.body.price === '' || req.body.price == null ? null : Number(req.body.price); if (price !== null && (!Number.isSafeInteger(price) || price < 0)) return res.status(400).json({ success: false, message: 'Giá dịch vụ không hợp lệ.' }); patch.price = price; }
+  if (typeof req.body?.image_url === 'string') { if (req.body.image_url && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(req.body.image_url)) return res.status(400).json({ success: false, message: 'Ảnh không hợp lệ.' }); patch.image_url = req.body.image_url; }
+  if (typeof req.body?.active === 'boolean') patch.active = req.body.active;
+  const { data, error } = await supabase.from('boosting_services').update(patch).eq('id', req.params.id).select().single();
+  if (error) throw error;
+  res.json({ success: true, service: data });
+}));
+app.delete('/admin/boosting-services/:id', requireUser, requireAdmin, asyncRoute(async (req, res) => {
+  const { error } = await supabase.from('boosting_services').delete().eq('id', req.params.id);
+  if (error) throw error;
+  res.json({ success: true });
 }));
 
 app.get('/admin/products', requireUser, requireAdmin, asyncRoute(async (_req, res) => {

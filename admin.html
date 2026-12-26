@@ -43,6 +43,7 @@ body.qphan-light{color-scheme:light;background:radial-gradient(ellipse at 12% 0%
   <nav class="nav">
    <button class="active" data-view="overview">Tổng quan</button>
    <button data-view="products">Sản phẩm & kho</button>
+   <button data-view="boosting">Cày thuê</button>
    <button data-view="coupons">Mã giảm giá</button>
   </nav>
   <div class="side-bottom"><a href="./index.html">Mở web bán hàng</a><button id="logout">Đăng xuất</button></div>
@@ -122,6 +123,7 @@ async function openView(view){
  currentView=view;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
  if(view==='overview')return loadOverview();
  if(view==='products')return loadProducts();
+ if(view==='boosting')return loadBoosting();
  if(view==='coupons')return loadCoupons();
 }
 async function loadOverview(){
@@ -185,6 +187,25 @@ function accountForm(product,account){
  modal(account?'Sửa tài khoản game':'Thêm tài khoản game','<form id="account-form"><label>Tên đăng nhập game</label><input class="field" name="game_username" required value="'+esc(account?.game_username||'')+'"><label>Mật khẩu game '+(account?'(để trống nếu không đổi)':'')+'</label><input class="field" name="game_password" type="password" '+(account?'':'required')+' autocomplete="new-password"><label>Mô tả tài khoản</label><textarea class="field" name="description" rows="3">'+esc(account?.description||'')+'</textarea><label>Giá riêng (VNĐ) — để trống dùng giá sản phẩm</label><input class="field" name="sale_price" type="number" min="0" step="1" value="'+esc(account?.sale_price??'')+'"><label>Ảnh tài khoản (PNG/JPG/WebP, tối đa 2 MB)</label><input class="field" name="image" type="file" accept="image/png,image/jpeg,image/webp"><div class="form-actions"><button type="button" class="btn light" id="cancel-form">Hủy</button><button class="btn">Lưu tài khoản</button></div></form>');
  $('#cancel-form').onclick=closeModal;
  $('#account-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button:not([type])');b.disabled=true;try{const photo=await imageReader(f.image);const body={game_username:f.game_username.value.trim(),description:f.description.value,sale_price:f.sale_price.value===''?null:Number(f.sale_price.value)};if(f.game_password.value)body.game_password=f.game_password.value;if(photo!==null)body.image_url=photo;else if(!account)body.image_url='';await api('/admin/products/'+encodeURIComponent(product.id)+'/accounts'+(account?'/'+encodeURIComponent(account.id):''),{method:account?'PATCH':'POST',body});closeModal();notify(account?'Đã cập nhật tài khoản.':'Đã thêm tài khoản vào kho.');loadInventory(product);}catch(x){notify(x.message);b.disabled=false;}};
+}
+async function loadBoosting(){
+ setPage('Cày thuê','<div class="page-head"><div><h1>Mục cày thuê</h1><p>Thêm, sửa, ẩn/hiện và xóa các dịch vụ cày thuê trên trang cửa hàng.</p></div><button class="btn" id="add-boosting">＋ Thêm dịch vụ</button></div><div class="empty">Đang tải dịch vụ…</div>');
+ try{
+  const d=await api('/admin/boosting-services'),items=d.services||[];
+  const html='<div class="page-head"><div><h1>Mục cày thuê</h1><p>Nội dung tại đây sẽ hiển thị trong khung MỤC CÀY THUÊ ở trang khách hàng.</p></div><button class="btn" id="add-boosting">＋ Thêm dịch vụ</button></div>'+
+   (items.length?'<div class="cards">'+items.map(x=>'<article class="product-card">'+(x.image_url?'<img src="'+esc(x.image_url)+'" alt="">':'')+'<h3>'+esc(x.title)+'</h3><p>'+esc(x.description||'')+'</p>'+(x.price==null?'':'<p><b>'+money(x.price)+'</b></p>')+'<p>'+statusTag(x.active?'Đang hiển thị':'Đang ẩn')+'</p><div class="actions"><button class="btn light small" data-boost-edit="'+esc(x.id)+'">Sửa</button><button class="btn light small" data-boost-toggle="'+esc(x.id)+'">'+(x.active?'Ẩn':'Hiện')+'</button><button class="btn danger small" data-boost-delete="'+esc(x.id)+'">Xóa</button></div></article>').join('')+'</div>':'<div class="empty">Chưa có dịch vụ cày thuê. Bấm “Thêm dịch vụ” để tạo mục đầu tiên.</div>');
+  setPage('Cày thuê',html);$('#add-boosting').onclick=()=>boostingForm(null);
+  items.forEach(x=>{
+   document.querySelector('[data-boost-edit="'+CSS.escape(String(x.id))+'"]')?.addEventListener('click',()=>boostingForm(x));
+   document.querySelector('[data-boost-toggle="'+CSS.escape(String(x.id))+'"]')?.addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;try{await api('/admin/boosting-services/'+encodeURIComponent(x.id),{method:'PATCH',body:{active:!x.active}});notify('Đã cập nhật dịch vụ.');loadBoosting();}catch(err){notify(err.message);b.disabled=false;}});
+   document.querySelector('[data-boost-delete="'+CSS.escape(String(x.id))+'"]')?.addEventListener('click',async e=>{if(!confirm('Xóa dịch vụ “'+x.title+'”?'))return;const b=e.currentTarget;b.disabled=true;try{await api('/admin/boosting-services/'+encodeURIComponent(x.id),{method:'DELETE'});notify('Đã xóa dịch vụ.');loadBoosting();}catch(err){notify(err.message);b.disabled=false;}});
+  });
+ }catch(e){setPage('Cày thuê','<div class="empty">'+esc(e.message)+'</div>');}
+}
+function boostingForm(item){
+ modal(item?'Sửa dịch vụ cày thuê':'Thêm dịch vụ cày thuê','<form id="boosting-form"><label>Tên dịch vụ</label><input class="field" name="title" required maxlength="120" value="'+esc(item?.title||'')+'"><label>Mô tả</label><textarea class="field" name="description" rows="4">'+esc(item?.description||'')+'</textarea><label>Giá (VNĐ, không bắt buộc)</label><input class="field" name="price" type="number" min="0" step="1" value="'+esc(item?.price??'')+'"><label>Ảnh dịch vụ (PNG/JPG/WebP, tối đa 2 MB)</label><input class="field" name="image" type="file" accept="image/png,image/jpeg,image/webp"><div class="form-actions"><button type="button" class="btn light" id="cancel-form">Hủy</button><button class="btn">Lưu dịch vụ</button></div></form>');
+ $('#cancel-form').onclick=closeModal;
+ $('#boosting-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button:not([type])');b.disabled=true;try{const photo=await imageReader(f.image),body={title:f.title.value.trim(),description:f.description.value,price:f.price.value===''?null:Number(f.price.value)};if(photo!==null)body.image_url=photo;else if(!item)body.image_url='';await api(item?'/admin/boosting-services/'+encodeURIComponent(item.id):'/admin/boosting-services',{method:item?'PATCH':'POST',body});closeModal();notify('Đã lưu dịch vụ cày thuê.');loadBoosting();}catch(err){notify(err.message);b.disabled=false;}};
 }
 async function loadCoupons(){
  setPage('Mã giảm giá','<div class="page-head"><div><h1>Mã giảm giá</h1><p>Tạo và quản lý mã giảm giá của cửa hàng.</p></div><button class="btn" id="add-coupon">＋ Tạo mã</button></div><div class="empty">Đang tải mã…</div>');
