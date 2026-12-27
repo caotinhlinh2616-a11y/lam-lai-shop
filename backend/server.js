@@ -214,11 +214,11 @@ app.post('/webhooks/sepay', express.raw({ type: 'application/json', limit: '256k
     return res.status(401).json({ success: false, message: 'Chữ ký không hợp lệ.' });
   }
   let payload;
-  try { payload = JSON.parse(body.toString('utf8')); } catch { return res.status(400).json({ success: false, message: 'JSON không hợp lệ.' }); }
+  try { payload = JSON.parse(body.toString('utf8')); } catch { console.warn('[SePay webhook rejected]', JSON.stringify({ reason: 'invalid_json', bodyBytes: body.length, contentType })); return res.status(400).json({ success: false, message: 'JSON không hợp lệ.' }); }
   if (String(payload.transferType || '').toLowerCase() !== 'in') return res.json({ success: true, ignored: true });
   const configuredAccount = String(process.env.SEPAY_ACCOUNT_NUMBER || '').replace(/\s/g, '');
   const receivedAccount = String(payload.accountNumber || '').replace(/\s/g, '');
-  if (configuredAccount && receivedAccount !== configuredAccount) return res.status(400).json({ success: false, message: 'Sai tài khoản nhận.' });
+  if (configuredAccount && receivedAccount !== configuredAccount) { console.warn('[SePay webhook rejected]', JSON.stringify({ reason: 'account_mismatch', hasConfiguredAccount: Boolean(configuredAccount), receivedAccountLength: receivedAccount.length })); return res.status(400).json({ success: false, message: 'Sai tài khoản nhận.' }); }
   const content = String(payload.content || payload.description || '');
   const code = String(payload.code || (content.match(/\bQP[A-Z0-9]{10,16}\b/i) || [])[0] || '').toUpperCase();
   const transactionId = String(payload.id || payload.referenceCode || '').trim();
