@@ -180,10 +180,27 @@ app.post('/deposit', requireUser, json, asyncRoute(async (req, res) => {
   }
   if (!transferCode) throw new Error('Không lấy được mã chuyển khoản cố định của tài khoản.');
 
-  const { data, error } = await supabase.from('deposit_orders').insert({
-    user_id: req.user.id, amount, transfer_code: transferCode
-  }).select('id,amount,transfer_code,status').single();
-  if (error) throw error;
+  // Reuse an existing pending order for the same user, amount, and permanent transfer code.
+  // This makes repeated submit requests idempotent instead of creating duplicate 2,000đ orders.
+  const { data: existingOrder, error: existingOrderError } = await supabase.from('deposit_orders')
+    .select('id,amount,transfer_code,status')
+    .eq('user_id', req.user.id)
+    .eq('amount', amount)
+    .eq('transfer_code', transferCode)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (existingOrderError) throw existingOrderError;
+
+  let data = existingOrder;
+  if (!data) {
+    const { data: createdOrder, error } = await supabase.from('deposit_orders').insert({
+      user_id: req.user.id, amount, transfer_code: transferCode
+    }).select('id,amount,transfer_code,status').single();
+    if (error) throw error;
+    data = createdOrder;
+  }
   const account = process.env.SEPAY_ACCOUNT_NUMBER || '';
   const bank = process.env.SEPAY_BANK_CODE || '';
   const accountName = process.env.SEPAY_ACCOUNT_NAME || '';
