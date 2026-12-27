@@ -42,6 +42,7 @@ body.qphan-light{color-scheme:light;background:radial-gradient(ellipse at 12% 0%
   <div class="side-brand"><div class="brand"><img src="./assets/shopqphan-logo.png" alt="Logo ShopQPhan"><div class="brand-copy">SHOPQPHAN</div></div><small>KHU VỰC QUẢN TRỊ</small></div>
   <nav class="nav">
    <button class="active" data-view="overview">Tổng quan</button>
+   <button data-view="customers">Khách hàng & số dư</button>
    <button data-view="products">Sản phẩm & kho</button>
    <button data-view="boosting">Cày thuê</button>
    <button data-view="coupons">Mã giảm giá</button>
@@ -123,10 +124,34 @@ function statusTag(value){return '<span class="tag '+(value==='paid'||value==='c
 async function openView(view){
  currentView=view;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
  if(view==='overview')return loadOverview();
+ if(view==='customers')return loadCustomers();
  if(view==='products')return loadProducts();
  if(view==='boosting')return loadBoosting();
  if(view==='coupons')return loadCoupons();
  if(view==='banner')return loadBanner();
+}
+async function loadCustomers(){
+ setPage('Khách hàng & số dư','<div class="empty">Đang tải danh sách khách hàng…</div>');
+ try{
+  const d=await api('/admin/overview');const users=d.users||[];
+  const html='<div class="page-head"><div><h1>Khách hàng & số dư</h1><p>Chỉnh số dư ví của khách. Mọi thay đổi được lưu trực tiếp trên máy chủ.</p></div><button class="btn light" id="refresh-customers">Làm mới</button></div>'+
+  '<section class="panel"><div class="table-wrap"><table><thead><tr><th>Khách hàng</th><th>Tên đăng nhập</th><th>Email</th><th>Số dư hiện tại</th><th>Thao tác</th></tr></thead><tbody>'+
+  (users.map(u=>'<tr><td>'+esc(u.display_name||'—')+'</td><td>'+esc(u.username||'—')+'</td><td>'+esc(u.email||'—')+'</td><td><b>'+money(u.balance)+'</b></td><td><button class="btn small primary edit-wallet" data-id="'+esc(u.id)+'" data-name="'+esc(u.display_name||u.username||u.email||u.id)+'" data-balance="'+Number(u.balance||0)+'">Sửa số dư</button></td></tr>').join('')||'<tr><td colspan="5">Chưa có khách hàng.</td></tr>')+
+  '</tbody></table></div></section>';
+  setPage('Khách hàng & số dư',html);
+  $('#refresh-customers').addEventListener('click',loadCustomers);
+  document.querySelectorAll('.edit-wallet').forEach(button=>button.addEventListener('click',async()=>{
+   const current=Number(button.dataset.balance||0);
+   const raw=prompt('Nhập số dư mới cho '+button.dataset.name+' (VNĐ):',String(current));
+   if(raw===null)return;
+   const value=Number(String(raw).replace(/[,\s]/g,''));
+   if(!Number.isSafeInteger(value)||value<0){notify('Số dư phải là số nguyên không âm.');return;}
+   if(!confirm('Xác nhận đổi số dư thành '+money(value)+'?'))return;
+   button.disabled=true;
+   try{await api('/admin/users/'+encodeURIComponent(button.dataset.id)+'/balance',{method:'PATCH',body:{balance:value}});notify('Đã cập nhật số dư.');await loadCustomers();}
+   catch(error){notify(error.message||'Không cập nhật được số dư.');button.disabled=false;}
+  }));
+ }catch(e){setPage('Khách hàng & số dư','<div class="empty">'+esc(e.message)+'</div>');}
 }
 async function loadOverview(){
  setPage('Tổng quan','<div class="empty">Đang tải số liệu…</div>');

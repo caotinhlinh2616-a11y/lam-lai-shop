@@ -546,6 +546,23 @@ app.get('/admin/overview', requireUser, requireAdmin, asyncRoute(async (_req, re
 }));
 
 
+// Admin-only wallet balance adjustment. This changes the customer's current balance, not deposit history.
+app.patch('/admin/users/:id/balance', requireUser, requireAdmin, json, asyncRoute(async (req, res) => {
+  const balance = Number(req.body?.balance);
+  if (!Number.isSafeInteger(balance) || balance < 0 || balance > 2147483647) {
+    return res.status(400).json({ success: false, message: 'Số dư phải là số nguyên không âm hợp lệ.' });
+  }
+  const userId = String(req.params.id || '');
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) return res.status(400).json({ success: false, message: 'Mã khách hàng không hợp lệ.' });
+  const { data: profile, error: profileError } = await supabase.from('profiles').select('id').eq('id', userId).maybeSingle();
+  if (profileError) throw profileError;
+  if (!profile) return res.status(404).json({ success: false, message: 'Không tìm thấy khách hàng.' });
+  const { data, error } = await supabase.from('wallets').upsert({ user_id: userId, balance }, { onConflict: 'user_id' }).select('user_id,balance').single();
+  if (error) throw error;
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, wallet: data });
+}));
+
 app.get('/admin/coupons', requireUser, requireAdmin, asyncRoute(async (_req,res)=>{
  const {data,error}=await supabase.from('shop_coupons').select('*').order('created_at',{ascending:false});
  if(error)throw error;res.json({success:true,coupons:data||[]});
