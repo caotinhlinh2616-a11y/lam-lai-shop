@@ -90,6 +90,21 @@ app.post('/auth-login', json, asyncRoute(async (req, res) => {
 
 app.get('/admin-check', requireUser, requireAdmin, (_req, res) => res.json({ success: true, isAdmin: true }));
 
+app.get('/site-settings/banner', asyncRoute(async (_req, res) => {
+ const { data, error } = await supabase.from('site_settings').select('value').eq('key','home_banner').maybeSingle();
+ if (error) throw error; res.set('Cache-Control','no-store'); res.json({ success:true, image:data?.value||'' });
+}));
+app.get('/admin/site-settings/banner', requireUser, requireAdmin, asyncRoute(async (_req,res)=>{
+ const { data,error }=await supabase.from('site_settings').select('value').eq('key','home_banner').maybeSingle();
+ if(error)throw error; res.json({success:true,image:data?.value||''});
+}));
+app.put('/admin/site-settings/banner', requireUser, requireAdmin, json, asyncRoute(async(req,res)=>{
+ const image=String(req.body?.image||'');
+ if(image&&(image.length>2200000||!image.startsWith('data:image/jpeg;base64,')))return res.status(400).json({success:false,message:'Ảnh không hợp lệ hoặc quá lớn. Hãy chọn ảnh khác.'});
+ const {error}=await supabase.from('site_settings').upsert({key:'home_banner',value:image,updated_at:new Date().toISOString()},{onConflict:'key'});
+ if(error)throw error; res.json({success:true});
+}));
+
 app.get('/boosting-services', asyncRoute(async (_req, res) => {
   const { data, error } = await supabase.from('boosting_services').select('id,title,description,price,image_url,copy_text,created_at').eq('active', true).order('created_at', { ascending: false });
   if (error) throw error;
