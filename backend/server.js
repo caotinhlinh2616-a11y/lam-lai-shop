@@ -455,6 +455,48 @@ app.get('/me', requireUser, asyncRoute(async (req, res) => {
   res.json({ success: true, profile, wallet });
 }));
 
+
+function vietnamMonthRange(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit' }).formatToParts(now);
+  const values = Object.fromEntries(parts.map(p => [p.type, p.value]));
+  const year = Number(values.year), month = Number(values.month);
+  const start = new Date(Date.UTC(year, month - 1, 1) - 7 * 60 * 60 * 1000);
+  const end = new Date(Date.UTC(year, month, 1) - 7 * 60 * 60 * 1000);
+  return { start: start.toISOString(), end: end.toISOString(), label: `Tháng ${month}/${year} · tự làm mới vào đầu tháng` };
+}
+async function successfulDepositTotal(userId, from, to) {
+  let query = supabase.from('deposit_orders').select('amount,paid_at').eq('user_id', userId).eq('status', 'paid').not('paid_at', 'is', null);
+  if (from) query = query.gte('paid_at', from);
+  if (to) query = query.lt('paid_at', to);
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data || []).reduce((sum, row) => sum + Number(row.amount || 0), 0);
+}
+app.get('/top-deposits', asyncRoute(async (_req, res) => {
+  const range = vietnamMonthRange();
+  const { data: deposits, error } = await supabase.from('deposit_orders')
+    .select('user_id,amount,paid_at').eq('status', 'paid').not('paid_at', 'is', null)
+    .gte('paid_at', range.start).lt('paid_at', range.end);
+  if (error) throw error;
+  const totals = new Map();
+  for (const row of deposits || []) totals.set(row.user_id, (totals.get(row.user_id) || 0) + Number(row.amount || 0));
+  const ranked = [...totals.entries()].sort((a,b) => b[1]-a[1]).slice(0,10);
+  const ids = ranked.map(([id]) => id);
+  let names = new Map();
+  if (ids.length) {
+    const { data: profiles, error: profileError } = await supabase.from('profiles').select('id,username,display_name').in('id', ids);
+    if (profileError) throw profileError;
+    names = new Map((profiles || []).map(p => [p.id, p.username || p.display_name || 'Khách hàng']));
+  }
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, month_label: range.label, entries: ranked.map(([id,total]) => ({ username: names.get(id) || 'Khách hàng', total })) });
+}));
+app.get('/me/deposit-rank', requireUser, asyncRoute(async (req, res) => {
+  const total = await successfulDepositTotal(req.user.id);
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, total });
+}));
+
 // Customer deposit history, scoped to the authenticated user.
 app.get('/deposits', requireUser, asyncRoute(async (req, res) => {
   const { data, error } = await supabase.from('deposit_orders')
