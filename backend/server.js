@@ -199,14 +199,18 @@ app.post('/webhooks/sepay', express.raw({ type: 'application/json', limit: '256k
   const signature = String(req.headers['x-sepay-signature'] || '');
   const timestamp = String(req.headers['x-sepay-timestamp'] || '');
   const seconds = Number(timestamp);
-  if (!/^\d+$/.test(timestamp) || !Number.isFinite(seconds) || Math.abs(Date.now() / 1000 - seconds) > 300) {
+  const contentType = String(req.headers['content-type'] || '');
+  const body = Buffer.isBuffer(req.body) ? req.body : Buffer.from('');
+  const timestampDeltaSeconds = Number.isFinite(seconds) ? Math.round(Date.now() / 1000 - seconds) : null;
+  if (!/^\\d+$/.test(timestamp) || !Number.isFinite(seconds) || Math.abs(timestampDeltaSeconds) > 300) {
+    console.warn('[SePay webhook auth]', JSON.stringify({ reason: 'invalid_timestamp', hasSignature: Boolean(signature), signatureLength: signature.length, hasTimestamp: Boolean(timestamp), timestampDeltaSeconds, contentType, bodyBytes: body.length }));
     return res.status(401).json({ success: false, message: 'Timestamp không hợp lệ.' });
   }
-  const body = Buffer.isBuffer(req.body) ? req.body : Buffer.from('');
   const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + body.toString('utf8')).digest('hex');
   const a = Buffer.from(signature);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    console.warn('[SePay webhook auth]', JSON.stringify({ reason: 'signature_mismatch', hasSignature: Boolean(signature), signatureLength: signature.length, hasTimestamp: Boolean(timestamp), timestampDeltaSeconds, contentType, bodyBytes: body.length }));
     return res.status(401).json({ success: false, message: 'Chữ ký không hợp lệ.' });
   }
   let payload;
