@@ -202,7 +202,7 @@ app.post('/webhooks/sepay', express.raw({ type: 'application/json', limit: '256k
   const contentType = String(req.headers['content-type'] || '');
   const body = Buffer.isBuffer(req.body) ? req.body : Buffer.from('');
   const timestampDeltaSeconds = Number.isFinite(seconds) ? Math.round(Date.now() / 1000 - seconds) : null;
-  if (!/^\\d+$/.test(timestamp) || !Number.isFinite(seconds) || Math.abs(timestampDeltaSeconds) > 300) {
+  if (!/^\d+$/.test(timestamp) || !Number.isFinite(seconds) || Math.abs(timestampDeltaSeconds) > 300) {
     console.warn('[SePay webhook auth]', JSON.stringify({ reason: 'invalid_timestamp', hasSignature: Boolean(signature), signatureLength: signature.length, hasTimestamp: Boolean(timestamp), timestampDeltaSeconds, contentType, bodyBytes: body.length }));
     return res.status(401).json({ success: false, message: 'Timestamp không hợp lệ.' });
   }
