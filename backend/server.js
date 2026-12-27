@@ -216,6 +216,9 @@ app.post('/webhooks/sepay', express.raw({ type: 'application/json', limit: '256k
   let payload;
   try { payload = JSON.parse(body.toString('utf8')); } catch { console.warn('[SePay webhook rejected]', JSON.stringify({ reason: 'invalid_json', bodyBytes: body.length, contentType })); return res.status(400).json({ success: false, message: 'JSON không hợp lệ.' }); }
   if (String(payload.transferType || '').toLowerCase() !== 'in') return res.json({ success: true, ignored: true });
+  // SePay's dashboard "Gửi thử" uses a mock transaction (commonly id=0) and sample account data.
+  // Acknowledge that diagnostic request without touching deposits or wallets; keep strict checks for real transactions.
+  if (Number(payload.id) === 0) return res.json({ success: true, ignored: true, reason: 'sepay_test_payload' });
   const configuredAccount = String(process.env.SEPAY_ACCOUNT_NUMBER || '').replace(/\s/g, '');
   const receivedAccount = String(payload.accountNumber || '').replace(/\s/g, '');
   if (configuredAccount && receivedAccount !== configuredAccount) { console.warn('[SePay webhook rejected]', JSON.stringify({ reason: 'account_mismatch', hasConfiguredAccount: Boolean(configuredAccount), receivedAccountLength: receivedAccount.length })); return res.status(400).json({ success: false, message: 'Sai tài khoản nhận.' }); }
