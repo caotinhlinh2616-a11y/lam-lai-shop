@@ -197,7 +197,7 @@ app.post('/webhooks/sepay', express.raw({ type: 'application/json', limit: '256k
   const secret = process.env.SEPAY_WEBHOOK_SECRET;
   if (!secret || !process.env.SEPAY_ACCOUNT_NUMBER) return res.status(503).json({ success: false, message: 'Webhook hoặc tài khoản nhận chưa được cấu hình.' });
   const signature = String(req.headers['x-sepay-signature'] || '');
-  const timestamp = String(req.headers['x-sepay-timestamp'] || '');
+  const timestamp = String(req.headers['x-sepay-timestamp'] || '').trim();
   const seconds = Number(timestamp);
   const contentType = String(req.headers['content-type'] || '');
   const body = Buffer.isBuffer(req.body) ? req.body : Buffer.from('');
