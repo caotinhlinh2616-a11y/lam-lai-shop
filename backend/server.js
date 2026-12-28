@@ -153,32 +153,28 @@ app.post('/deposit', requireUser, json, asyncRoute(async (req, res) => {
   if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 50000000) {
     return res.status(400).json({ success: false, message: 'Số tiền nạp phải từ 1.000đ đến 50.000.000đ.' });
   }
-  // One permanent transfer code per account; each top-up still gets its own order.
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles').select('deposit_code').eq('id', req.user.id).single();
-  if (profileError) throw profileError;
-
-  let transferCode = profile.deposit_code;
-  if (!transferCode) {
-    const generatedCode = 'QP' + crypto.randomBytes(6).toString('hex').toUpperCase();
-    const { data: assigned, error: assignError } = await supabase
-      .from('profiles')
-      .update({ deposit_code: generatedCode })
-      .eq('id', req.user.id)
-      .is('deposit_code', null)
-      .select('deposit_code')
-      .maybeSingle();
-    if (assignError) throw assignError;
-    if (assigned?.deposit_code) {
-      transferCode = assigned.deposit_code;
-    } else {
-      const { data: refreshed, error: refreshError } = await supabase
-        .from('profiles').select('deposit_code').eq('id', req.user.id).single();
-      if (refreshError) throw refreshError;
-      transferCode = refreshed.deposit_code;
-    }
+  // Keep one permanent transfer code for each customer + exact deposit amount.
+  // The database unique constraint makes concurrent requests safe.
+  let transferCode;
+  const { data: savedCode, error: savedCodeError } = await supabase
+    .from('user_deposit_codes').select('transfer_code')
+    .eq('user_id', req.user.id).eq('amount', amount).maybeSingle();
+  if (savedCodeError) throw savedCodeError;
+  if (savedCode?.transfer_code) {
+    transferCode = savedCode.transfer_code;
+  } else {
+    const generatedCode = 'QP' + crypto.randomBytes(8).toString('hex').toUpperCase();
+    const { error: insertCodeError } = await supabase.from('user_deposit_codes').insert({
+      user_id: req.user.id, amount, transfer_code: generatedCode
+    });
+    if (insertCodeError && insertCodeError.code !== '23505') throw insertCodeError;
+    const { data: confirmedCode, error: confirmedCodeError } = await supabase
+      .from('user_deposit_codes').select('transfer_code')
+      .eq('user_id', req.user.id).eq('amount', amount).single();
+    if (confirmedCodeError) throw confirmedCodeError;
+    transferCode = confirmedCode.transfer_code;
   }
-  if (!transferCode) throw new Error('Không lấy được mã chuyển khoản cố định của tài khoản.');
+  if (!transferCode) throw new Error('Không lấy được mã nạp riêng cho tài khoản và số tiền.');
 
   // Reuse an existing pending order for the same user, amount, and permanent transfer code.
   // This makes repeated submit requests idempotent instead of creating duplicate 2,000đ orders.
