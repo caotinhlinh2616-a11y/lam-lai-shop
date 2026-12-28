@@ -204,8 +204,11 @@ app.post('/deposit', requireUser, json, asyncRoute(async (req, res) => {
   const account = process.env.SEPAY_ACCOUNT_NUMBER || '';
   const bank = process.env.SEPAY_BANK_CODE || '';
   const accountName = process.env.SEPAY_ACCOUNT_NAME || '';
+  // VietinBank requires SePay QR transfer descriptions to start with SEVQR.
+  // Keep the permanent QP code in the description so the webhook can still match the deposit order.
+  const transferContent = 'SEVQR ' + transferCode;
   const qrUrl = account && bank
-    ? 'https://img.vietqr.io/image/' + encodeURIComponent(bank) + '-' + encodeURIComponent(account) + '-compact2.png?amount=' + amount + '&addInfo=' + encodeURIComponent(transferCode) + '&accountName=' + encodeURIComponent(accountName)
+    ? 'https://img.vietqr.io/image/' + encodeURIComponent(bank) + '-' + encodeURIComponent(account) + '-compact2.png?amount=' + amount + '&addInfo=' + encodeURIComponent(transferContent) + '&accountName=' + encodeURIComponent(accountName)
     : null;
   res.status(201).json({ success: true, order: data, qr_url: qrUrl });
 }));
