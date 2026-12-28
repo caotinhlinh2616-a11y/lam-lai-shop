@@ -186,8 +186,20 @@ function modal(title,body){
  $('#modal-close').onclick=closeModal;$('#modal-bg').onclick=e=>{if(e.target.id==='modal-bg')closeModal();};
 }
 function closeModal(){$('#modal-root').replaceChildren();}
-function imageReader(input){
- return new Promise((resolve,reject)=>{const file=input.files?.[0];if(!file)return resolve(null);if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024)return reject(Error('Ảnh phải là PNG, JPG hoặc WebP và tối đa 2 MB.'));const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(Error('Không đọc được ảnh.'));reader.readAsDataURL(file);});
+async function fileToDataUrl(file){
+ if(!file)throw Error('Chưa chọn ảnh.');
+ if(typeof file.arrayBuffer==='function'){
+  const bytes=new Uint8Array(await file.arrayBuffer());let binary='';
+  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  const mime=file.type||'application/octet-stream';
+  return 'data:'+mime+';base64,'+btoa(binary);
+ }
+ return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(Error('Trình duyệt không đọc được tệp ảnh. Hãy tải ảnh về máy rồi chọn lại.'));reader.readAsDataURL(file);});
+}
+async function imageReader(input){
+ const file=input.files?.[0];if(!file)return null;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024)throw Error('Ảnh phải là PNG, JPG hoặc WebP và tối đa 2 MB.');
+ try{return await fileToDataUrl(file);}catch(error){throw Error('Không đọc được ảnh: '+(error?.message||'hãy chọn lại tệp ảnh.'));}
 }
 function productForm(product){
  modal(product?'Sửa sản phẩm':'Thêm sản phẩm','<form id="product-form"><label>Tên sản phẩm</label><input class="field" name="name" required value="'+esc(product?.name||'')+'"><label>Mô tả</label><textarea class="field" name="description" rows="3">'+esc(product?.description||'')+'</textarea><label>Giá bán mặc định (VNĐ)</label><input class="field" name="price" type="number" min="0" step="1" required value="'+esc(product?.price??'')+'"><label>Ảnh sản phẩm (PNG/JPG/WebP, tối đa 2 MB)</label><input class="field" name="image" type="file" accept="image/png,image/jpeg,image/webp"><div class="form-actions"><button type="button" class="btn light" id="cancel-form">Hủy</button><button class="btn">Lưu sản phẩm</button></div></form>');
@@ -265,8 +277,9 @@ async function loadBanner(){
   $('#banner-remove').onclick=async()=>{if(!confirm('Xóa ảnh banner khỏi trang chủ?'))return;const b=$('#banner-remove');b.disabled=true;try{await api('/admin/site-settings/banner',{method:'PUT',body:{image:''}});notify('Đã xóa banner.');loadBanner();}catch(err){notify(err.message);b.disabled=false;}};
  }catch(err){setPage('Ảnh banner trang chủ','<div class="empty">'+esc(err.message)+'</div>');}
 }
-function compressBanner(file){
- return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(Error('Không đọc được ảnh.'));reader.onload=()=>{const image=new Image();image.onerror=()=>reject(Error('Ảnh không hợp lệ.'));image.onload=()=>{const scale=Math.min(1,1800/image.width,1200/image.height),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));const ctx=canvas.getContext('2d');if(!ctx)return reject(Error('Không xử lý được ảnh.'));ctx.drawImage(image,0,0,canvas.width,canvas.height);let quality=.86,data=canvas.toDataURL('image/jpeg',quality);while(data.length>1900000&&quality>.5){quality-=.08;data=canvas.toDataURL('image/jpeg',quality);}if(data.length>2100000)return reject(Error('Ảnh vẫn quá lớn sau khi nén. Hãy chọn ảnh khác.'));resolve(data);};image.src=String(reader.result||'');};reader.readAsDataURL(file);});
+async function compressBanner(file){
+ const source=await fileToDataUrl(file);
+ return await new Promise((resolve,reject)=>{const image=new Image();image.onerror=()=>reject(Error('Ảnh không hợp lệ hoặc định dạng này không được trình duyệt hỗ trợ. Hãy dùng JPG, PNG hoặc WebP.'));image.onload=()=>{const scale=Math.min(1,1800/image.width,1200/image.height),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));const ctx=canvas.getContext('2d');if(!ctx)return reject(Error('Không xử lý được ảnh.'));ctx.drawImage(image,0,0,canvas.width,canvas.height);let quality=.86,data=canvas.toDataURL('image/jpeg',quality);while(data.length>1900000&&quality>.5){quality-=.08;data=canvas.toDataURL('image/jpeg',quality);}if(data.length>2100000)return reject(Error('Ảnh vẫn quá lớn sau khi nén. Hãy chọn ảnh khác.'));resolve(data);};image.src=source;});
 }
 
 async function start(){
