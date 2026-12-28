@@ -188,16 +188,29 @@ function modal(title,body){
 function closeModal(){$('#modal-root').replaceChildren();}
 async function fileToDataUrl(file){
  if(!file)throw Error('Chưa chọn ảnh.');
- if(typeof file.arrayBuffer==='function'){
-  const bytes=new Uint8Array(await file.arrayBuffer());let binary='';
-  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
-  const mime=file.type||'application/octet-stream';
-  return 'data:'+mime+';base64,'+btoa(binary);
+ // FileReader first is more reliable for Android document-provider files.
+ try{
+  return await new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onload=()=>{const result=String(reader.result||'');if(!result.startsWith('data:'))return reject(Error('Dữ liệu ảnh không hợp lệ.'));resolve(result);};
+   reader.onerror=()=>reject(reader.error||Error('Trình duyệt không đọc được tệp ảnh.'));
+   reader.onabort=()=>reject(Error('Đã hủy đọc tệp ảnh.'));
+   reader.readAsDataURL(file);
+  });
+ }catch(readError){
+  if(typeof file.arrayBuffer!=='function')throw Error('Không đọc được tệp ảnh. Hãy lưu ảnh vào bộ nhớ điện thoại rồi chọn lại.');
+  try{
+   const bytes=new Uint8Array(await file.arrayBuffer());let binary='';
+   for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+   const mime=file.type||'application/octet-stream';
+   return 'data:'+mime+';base64,'+btoa(binary);
+  }catch{
+   throw Error('Điện thoại không cấp quyền đọc tệp ảnh. Hãy lưu ảnh vào thư mục Ảnh hoặc Tải xuống rồi chọn lại.');
+  }
  }
- return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(Error('Trình duyệt không đọc được tệp ảnh. Hãy tải ảnh về máy rồi chọn lại.'));reader.readAsDataURL(file);});
 }
 async function imageReader(input){
- const file=input.files?.[0];if(!file)return null;
+ const file=input?.files?.item?.(0)||input?.files?.[0];if(!file)return null;
  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024)throw Error('Ảnh phải là PNG, JPG hoặc WebP và tối đa 2 MB.');
  try{return await fileToDataUrl(file);}catch(error){throw Error('Không đọc được ảnh: '+(error?.message||'hãy chọn lại tệp ảnh.'));}
 }
