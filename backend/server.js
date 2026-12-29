@@ -175,8 +175,8 @@ app.get('/products/:id/accounts', asyncRoute(async (req, res) => {
 
 app.post('/deposit', requireUser, json, asyncRoute(async (req, res) => {
   const amount = Number(req.body?.amount);
-  if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 50000000) {
-    return res.status(400).json({ success: false, message: 'Số tiền nạp phải từ 1.000đ đến 50.000.000đ.' });
+  if (!Number.isSafeInteger(amount) || amount < 2000 || amount > 50000000) {
+    return res.status(400).json({ success: false, message: 'Số tiền nạp phải từ 2.000đ đến 50.000.000đ.' });
   }
   // Keep one permanent transfer code for each customer + exact deposit amount.
   // The database unique constraint makes concurrent requests safe.
