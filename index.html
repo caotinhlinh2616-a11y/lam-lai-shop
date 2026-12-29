@@ -3,7 +3,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#eaf6ff">
 <meta name="description" content="ShopQPhan — cửa hàng tài khoản game. Chọn tài khoản, thanh toán qua ví và nhận bàn giao an toàn.">
 <title>ShopQPhan — Cửa hàng tài khoản game</title>
@@ -11,6 +11,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
+/* shopqphan-readonly-gesture-guard: hạn chế zoom và chọn/sao chép chữ trên giao diện khách */
+html,body,*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}
+input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
+
 :root{font-family:"Be Vietnam Pro",system-ui,sans-serif;color:#18344c;font-synthesis:none;text-rendering:optimizeLegibility;--ink:#18344c;--muted:#5e7890;--line:#d6e5ef;--paper:rgba(255,255,255,.88);--accent:#1687c9;--accent2:#57b8e8;--mint:#159b83;--shadow:0 22px 70px rgba(11,48,77,.13);color-scheme:light}
 *{box-sizing:border-box}
 html{scroll-behavior:auto}
@@ -273,5 +277,5 @@ $('#shop-now')?.addEventListener('click',()=>$('#catalog').scrollIntoView({behav
 header();loadProducts();loadDepositCommunity();loadPersonalDepositRank();(async()=>{try{const r=await fetch(API+'/site-settings/banner',{cache:'no-store'});const d=await r.json();if(r.ok&&d.image){const image=$('#shop-promo-image');image.src=d.image;image.hidden=false;$('#shop-promo-empty').hidden=true;}}catch(error){console.warn('Không tải được banner:',error)}})();
 })();
 </script>
-</body>
+<script id="shopqphan-readonly-gesture-guard">(()=>{const editable=e=>!!e.closest('input,textarea,[contenteditable="true"]');['contextmenu','selectstart','copy','cut'].forEach(type=>document.addEventListener(type,e=>{if(!editable(e.target))e.preventDefault()},true));document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','=','-','0','c','x'].includes(e.key.toLowerCase())&&!editable(e.target)){e.preventDefault()}},true);['gesturestart','gesturechange','gestureend'].forEach(type=>document.addEventListener(type,e=>e.preventDefault(),{passive:false}));})();</script></body>
 </html>
