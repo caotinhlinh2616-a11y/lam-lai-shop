@@ -43,6 +43,7 @@ body.qphan-light{color-scheme:light;background:radial-gradient(ellipse at 12% 0%
   <nav class="nav">
    <button class="active" data-view="overview">Tổng quan</button>
    <button data-view="customers">Khách hàng & số dư</button>
+   <button data-view="audit">Nhật ký Admin</button>
    <button data-view="products">Sản phẩm & kho</button>
    <button data-view="boosting">Cày thuê</button>
    <button data-view="coupons">Mã giảm giá</button>
@@ -147,6 +148,7 @@ async function openView(view){
  currentView=view;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
  if(view==='overview')return loadOverview();
  if(view==='customers')return loadCustomers();
+ if(view==='audit')return loadAuditLogs();
  if(view==='products')return loadProducts();
  if(view==='boosting')return loadBoosting();
  if(view==='coupons')return loadCoupons();
@@ -162,18 +164,32 @@ async function loadCustomers(){
   '</tbody></table></div></section>';
   setPage('Khách hàng & số dư',html);
   $('#refresh-customers').addEventListener('click',loadCustomers);
-  document.querySelectorAll('.edit-wallet').forEach(button=>button.addEventListener('click',async()=>{
+  document.querySelectorAll('.edit-wallet').forEach(button=>button.addEventListener('click',()=>{
    const current=Number(button.dataset.balance||0);
-   const raw=prompt('Nhập số dư mới cho '+button.dataset.name+' (VNĐ):',String(current));
-   if(raw===null)return;
-   const value=Number(String(raw).replace(/[,\s]/g,''));
-   if(!Number.isSafeInteger(value)||value<0){notify('Số dư phải là số nguyên không âm.');return;}
-   if(!confirm('Xác nhận đổi số dư thành '+money(value)+'?'))return;
-   button.disabled=true;
-   try{await api('/admin/users/'+encodeURIComponent(button.dataset.id)+'/balance',{method:'PATCH',body:{balance:value}});notify('Đã cập nhật số dư.');await loadCustomers();}
-   catch(error){notify(error.message||'Không cập nhật được số dư.');button.disabled=false;}
+   modal('Điều chỉnh số dư ví','<form id="wallet-adjust-form"><p class="muted">Khách hàng: <b>'+esc(button.dataset.name)+'</b><br>Số dư hiện tại: <b>'+money(current)+'</b></p><label>Số dư mới (VNĐ)</label><input class="field" name="balance" type="number" min="0" max="2147483647" step="1" required value="'+current+'"><label>Lý do điều chỉnh (bắt buộc)</label><textarea class="field" name="reason" rows="3" minlength="5" maxlength="500" required placeholder="Nhập lý do cụ thể..."></textarea><div class="form-actions"><button type="button" class="btn light" id="cancel-wallet-adjust">Hủy</button><button type="submit" class="btn" id="save-wallet-adjust">Xác nhận điều chỉnh</button></div></form>');
+   $('#cancel-wallet-adjust').onclick=closeModal;
+   $('#wallet-adjust-form').onsubmit=async e=>{
+    e.preventDefault();const f=e.currentTarget,value=Number(f.balance.value),reason=f.reason.value.trim(),save=$('#save-wallet-adjust');
+    if(!Number.isSafeInteger(value)||value<0||value>2147483647||reason.length<5||reason.length>500){notify('Số dư hoặc lý do không hợp lệ.');return;}
+    if(value===current){notify('Số dư không thay đổi.');return;}
+    if(!confirm('Xác nhận đổi số dư '+money(current)+' thành '+money(value)+'?\\nLý do: '+reason))return;
+    save.disabled=true;save.textContent='Đang lưu…';
+    try{await api('/admin/users/'+encodeURIComponent(button.dataset.id)+'/balance',{method:'PATCH',body:{balance:value,reason}});closeModal();notify('Đã điều chỉnh số dư và lưu nhật ký.');await loadCustomers();}
+    catch(error){notify(error.message||'Không cập nhật được số dư.');save.disabled=false;save.textContent='Xác nhận điều chỉnh';}
+   };
   }));
  }catch(e){setPage('Khách hàng & số dư','<div class="empty">'+esc(e.message)+'</div>');}
+}
+async function loadAuditLogs(){
+ setPage('Nhật ký Admin','<div class="empty">Đang tải nhật ký điều chỉnh ví…</div>');
+ try{
+  const d=await api('/admin/audit-logs'),logs=d.logs||[];
+  const html='<div class="page-head"><div><h1>Nhật ký điều chỉnh số dư</h1><p>200 thay đổi gần nhất. Lịch sử nạp SePay và mua hàng được giữ nguyên.</p></div><button class="btn light" id="refresh-audit">Làm mới</button></div>'+
+   (logs.length?'<section class="panel"><div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Khách hàng</th><th>Admin</th><th>Chênh lệch</th><th>Số dư trước → sau</th><th>Lý do</th><th>Mã</th></tr></thead><tbody>'+
+   logs.map(x=>'<tr><td>'+date(x.created_at)+'</td><td>'+esc(x.customer?.display_name||x.customer?.username||x.customer?.email||'—')+'</td><td>'+esc(x.admin?.display_name||x.admin?.username||x.admin?.email||'—')+'</td><td><b style="color:'+(Number(x.amount)>=0?'#52d6a1':'#ff9aa9')+'">'+(Number(x.amount)>0?'+':'')+money(x.amount)+'</b></td><td>'+money(x.old_balance)+' → '+money(x.new_balance)+'</td><td>'+esc(x.reason||'—')+'</td><td><small>'+esc(x.reference)+'</small></td></tr>').join('')+
+   '</tbody></table></div></section>':'<div class="empty">Chưa có lần điều chỉnh số dư nào được ghi nhận.</div>');
+  setPage('Nhật ký Admin',html);$('#refresh-audit').onclick=loadAuditLogs;
+ }catch(e){setPage('Nhật ký Admin','<div class="empty">'+esc(e.message)+'</div>');}
 }
 async function loadOverview(){
  setPage('Tổng quan','<div class="empty">Đang tải số liệu…</div>');

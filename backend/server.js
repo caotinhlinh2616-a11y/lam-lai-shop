@@ -570,21 +570,33 @@ app.get('/admin/overview', requireUser, requireAdmin, asyncRoute(async (_req, re
 }));
 
 
-// Admin-only wallet balance adjustment. This changes the customer's current balance, not deposit history.
+// Admin wallet changes are atomic and always create an auditable adjustment transaction.
 app.patch('/admin/users/:id/balance', requireUser, requireAdmin, json, asyncRoute(async (req, res) => {
   const balance = Number(req.body?.balance);
-  if (!Number.isSafeInteger(balance) || balance < 0 || balance > 2147483647) {
-    return res.status(400).json({ success: false, message: 'Số dư phải là số nguyên không âm hợp lệ.' });
-  }
+  const reason = String(req.body?.reason || '').trim();
+  if (!Number.isSafeInteger(balance) || balance < 0 || balance > 2147483647) return res.status(400).json({ success: false, message: 'Số dư phải là số nguyên không âm hợp lệ.' });
+  if (reason.length < 5 || reason.length > 500) return res.status(400).json({ success: false, message: 'Lý do điều chỉnh phải từ 5 đến 500 ký tự.' });
   const userId = String(req.params.id || '');
   if (!/^[0-9a-f-]{36}$/i.test(userId)) return res.status(400).json({ success: false, message: 'Mã khách hàng không hợp lệ.' });
-  const { data: profile, error: profileError } = await supabase.from('profiles').select('id').eq('id', userId).maybeSingle();
-  if (profileError) throw profileError;
-  if (!profile) return res.status(404).json({ success: false, message: 'Không tìm thấy khách hàng.' });
-  const { data, error } = await supabase.from('wallets').upsert({ user_id: userId, balance }, { onConflict: 'user_id' }).select('user_id,balance').single();
-  if (error) throw error;
+  const { data, error } = await supabase.rpc('admin_adjust_wallet_balance', { p_user_id: userId, p_new_balance: balance, p_reason: reason, p_admin_user_id: req.user.id });
+  if (error) {
+    if (String(error.message || '').includes('Customer not found')) return res.status(404).json({ success: false, message: 'Không tìm thấy khách hàng.' });
+    if (String(error.message || '').includes('Balance is unchanged')) return res.status(400).json({ success: false, message: 'Số dư không thay đổi.' });
+    throw error;
+  }
   res.set('Cache-Control', 'no-store');
-  res.json({ success: true, wallet: data });
+  res.json({ success: true, adjustment: data });
+}));
+
+app.get('/admin/audit-logs', requireUser, requireAdmin, asyncRoute(async (_req, res) => {
+  const { data: entries, error } = await supabase.from('wallet_transactions').select('id,user_id,amount,reference,metadata,created_at').eq('transaction_type', 'adjustment').order('created_at', { ascending: false }).limit(200);
+  if (error) throw error;
+  const ids = [...new Set((entries || []).flatMap(x => [x.user_id, x.metadata?.admin_user_id]).filter(Boolean))];
+  const { data: profiles, error: profileError } = ids.length ? await supabase.from('profiles').select('id,username,display_name,email').in('id', ids) : { data: [], error: null };
+  if (profileError) throw profileError;
+  const byId = new Map((profiles || []).map(p => [p.id, p]));
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, logs: (entries || []).map(x => ({ id:x.id, amount:x.amount, reference:x.reference, reason:x.metadata?.reason || '', old_balance:x.metadata?.old_balance ?? null, new_balance:x.metadata?.new_balance ?? null, created_at:x.created_at, customer:byId.get(x.user_id) || null, admin:byId.get(x.metadata?.admin_user_id) || null })) });
 }));
 
 app.get('/admin/coupons', requireUser, requireAdmin, asyncRoute(async (_req,res)=>{
