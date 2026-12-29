@@ -568,9 +568,9 @@ app.get('/admin/coupons', requireUser, requireAdmin, asyncRoute(async (_req,res)
 }));
 app.post('/admin/coupons', requireUser, requireAdmin, json, asyncRoute(async(req,res)=>{
  const code=String(req.body?.code||'').trim().toUpperCase(),percent=Number(req.body?.percent);
- const expires=req.body?.expires_at||null;
- if(!/^[A-Z0-9_-]{3,32}$/.test(code)||!Number.isInteger(percent)||percent<1||percent>100||(expires&&!Number.isFinite(Date.parse(expires))))return res.status(400).json({success:false,message:'Mã, phần trăm hoặc hạn dùng không hợp lệ.'});
- const {data,error}=await supabase.from('shop_coupons').insert({code,percent,expires_at:expires}).select().single();
+ const starts=req.body?.starts_at||null,expires=req.body?.expires_at||null,maxUses=Number(req.body?.max_uses);
+ if(!/^[A-Z0-9_-]{3,32}$/.test(code)||!Number.isInteger(percent)||percent<1||percent>100||!starts||!expires||!Number.isFinite(Date.parse(starts))||!Number.isFinite(Date.parse(expires))||Date.parse(expires)<=Date.parse(starts)||!Number.isInteger(maxUses)||maxUses<1)return res.status(400).json({success:false,message:'Ngày bắt đầu, ngày hết hạn hoặc số lần sử dụng không hợp lệ.'});
+ const {data,error}=await supabase.from('shop_coupons').insert({code,percent,starts_at:starts,expires_at:expires,max_uses:maxUses}).select().single();
  if(error)return res.status(400).json({success:false,message:'Không tạo được mã. Có thể mã đã tồn tại.'});
  res.status(201).json({success:true,coupon:data});
 }));
@@ -587,9 +587,9 @@ app.delete('/admin/coupons/:id', requireUser, requireAdmin, asyncRoute(async(req
 
 app.post('/coupon-quote',requireUser,json,asyncRoute(async(req,res)=>{
  const code=String(req.body?.code||'').trim().toUpperCase();
- const {data,error}=await supabase.from('shop_coupons').select('percent,active,expires_at').eq('code',code).maybeSingle();
+ const {data,error}=await supabase.from('shop_coupons').select('percent,active,starts_at,expires_at,max_uses,used_count').eq('code',code).maybeSingle();
  if(error)throw error;
- if(!data||!data.active||(data.expires_at&&Date.parse(data.expires_at)<=Date.now()))return res.status(400).json({success:false,message:'Mã không hợp lệ hoặc hết hạn.'});
+ if(!data||!data.active||(data.starts_at&&Date.parse(data.starts_at)>Date.now())||(data.expires_at&&Date.parse(data.expires_at)<=Date.now())||(data.max_uses!=null&&Number(data.used_count)>=Number(data.max_uses)))return res.status(400).json({success:false,message:'Mã chưa đến ngày sử dụng, đã hết hạn hoặc hết lượt dùng.'});
  res.json({success:true,percent:data.percent});
 }));
 app.use((err, _req, res, _next) => {
