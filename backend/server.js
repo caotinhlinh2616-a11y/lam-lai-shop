@@ -587,9 +587,14 @@ app.delete('/admin/coupons/:id', requireUser, requireAdmin, asyncRoute(async(req
 
 app.post('/coupon-quote',requireUser,json,asyncRoute(async(req,res)=>{
  const code=String(req.body?.code||'').trim().toUpperCase();
- const {data,error}=await supabase.from('shop_coupons').select('percent,active,starts_at,expires_at,max_uses,used_count').eq('code',code).maybeSingle();
+ const {data,error}=await supabase.from('shop_coupons').select('id,percent,active,starts_at,expires_at,max_uses').eq('code',code).maybeSingle();
  if(error)throw error;
- if(!data||!data.active||(data.starts_at&&Date.parse(data.starts_at)>Date.now())||(data.expires_at&&Date.parse(data.expires_at)<=Date.now())||(data.max_uses!=null&&Number(data.used_count)>=Number(data.max_uses)))return res.status(400).json({success:false,message:'Mã chưa đến ngày sử dụng, đã hết hạn hoặc hết lượt dùng.'});
+ if(!data||!data.active||(data.starts_at&&Date.parse(data.starts_at)>Date.now())||(data.expires_at&&Date.parse(data.expires_at)<=Date.now()))return res.status(400).json({success:false,message:'Mã chưa đến ngày sử dụng hoặc đã hết hạn.'});
+ if(data.max_uses!=null){
+  const {data:usage,error:usageError}=await supabase.from('shop_coupon_user_usage').select('used_count').eq('coupon_id',data.id).eq('user_id',req.user.id).maybeSingle();
+  if(usageError)throw usageError;
+  if(Number(usage?.used_count||0)>=Number(data.max_uses))return res.status(400).json({success:false,message:'Bạn đã sử dụng mã này đủ số lần cho phép.'});
+ }
  res.json({success:true,percent:data.percent});
 }));
 app.use((err, _req, res, _next) => {
