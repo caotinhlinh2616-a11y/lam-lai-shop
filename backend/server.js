@@ -219,8 +219,20 @@ app.post('/deposit', requireUser, json, asyncRoute(async (req, res) => {
     const { data: createdOrder, error } = await supabase.from('deposit_orders').insert({
       user_id: req.user.id, amount, transfer_code: transferCode
     }).select('id,amount,transfer_code,status').single();
-    if (error) throw error;
-    data = createdOrder;
+    if (error && error.code !== '23505') throw error;
+    if (createdOrder) {
+      data = createdOrder;
+    } else {
+      // Another concurrent request created the one allowed pending order.
+      const { data: racedOrder, error: racedOrderError } = await supabase.from('deposit_orders')
+        .select('id,amount,transfer_code,status')
+        .eq('user_id', req.user.id).eq('amount', amount)
+        .eq('transfer_code', transferCode).eq('status', 'pending')
+        .order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (racedOrderError) throw racedOrderError;
+      if (!racedOrder) throw new Error('Không thể xác nhận đơn nạp đang chờ sau yêu cầu đồng thời.');
+      data = racedOrder;
+    }
   }
   const account = process.env.SEPAY_ACCOUNT_NUMBER || '';
   const bank = process.env.SEPAY_BANK_CODE || '';
