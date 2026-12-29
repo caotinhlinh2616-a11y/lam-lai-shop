@@ -18,9 +18,34 @@ const authClient = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_P
 });
 
 app.disable('x-powered-by');
+// Render terminates TLS at one trusted proxy; use the client IP for rate limits.
+app.set('trust proxy', 1);
 app.use(helmet());
-app.use(cors({ origin: process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',').map(x => x.trim()) : true, allowedHeaders: ['Content-Type', 'Authorization'] }));
+const configuredOrigins = (process.env.CORS_ORIGINS || '').split(',').map(x => x.trim()).filter(x => x && x !== '*');
+const allowedOrigins = new Set(['https://caotinhlinh2616-a11y.github.io', ...configuredOrigins]);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    return callback(new Error('Origin not allowed by CORS'));
+  },
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Quá nhiều lần thử đăng nhập. Vui lòng đợi 15 phút rồi thử lại.' }
+});
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60_000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Bạn đã đăng ký quá nhiều lần. Vui lòng thử lại sau.' }
+});
 
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const json = express.json({ limit: '3mb' });
@@ -50,7 +75,7 @@ const requireAdmin = asyncRoute(async (req, res, next) => {
   next();
 });
 
-app.post('/auth-register', json, asyncRoute(async (req, res) => {
+app.post('/auth-register', registerLimiter, json, asyncRoute(async (req, res) => {
   const { name, username, email, password } = req.body || {};
   const cleanEmail = String(email || '').trim().toLowerCase();
   const cleanUsername = String(username || '').trim();
@@ -73,7 +98,7 @@ app.post('/auth-register', json, asyncRoute(async (req, res) => {
   res.status(201).json({ success: true, user: signed.user, session: signed.session });
 }));
 
-app.post('/auth-login', json, asyncRoute(async (req, res) => {
+app.post('/auth-login', loginLimiter, json, asyncRoute(async (req, res) => {
   const login = String(req.body?.username || '').trim();
   const password = String(req.body?.password || '');
   if (!login || !password) return res.status(400).json({ success: false, message: 'Thiếu tên đăng nhập hoặc mật khẩu.' });
