@@ -238,6 +238,17 @@ body[data-theme="autumn"] .stock{background:#e7f1df;color:#557a45}
 @media (min-width: 1400px){
   .boosting-list{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Desktop-only polish: preserve the complete banner artwork and anchor footer */
+@media (min-width: 851px){
+  html,body{min-height:100%;height:auto}
+  body{min-height:100vh;display:flex;flex-direction:column}
+  body>main{flex:1 0 auto;width:100%}
+  body>.footer{flex-shrink:0;width:100%;margin-top:auto;background:rgba(2,16,29,.97);position:relative;z-index:1}
+  .shop-promo-wrap{width:min(100%,1160px);margin-inline:auto}
+  .shop-promo-frame{height:auto;min-height:0;display:block;overflow:hidden;border:0;border-radius:18px;background:transparent}
+  .shop-promo-frame img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;object-position:center;border-radius:18px}
+}
 </style>
 </head>
 <body>
