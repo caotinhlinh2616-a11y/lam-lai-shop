@@ -48,7 +48,7 @@ body.qphan-light{color-scheme:light;background:radial-gradient(ellipse at 12% 0%
    <button data-view="coupons">Mã giảm giá</button>
    <button data-view="banner">Ảnh banner</button>
   </nav>
-  <div class="side-bottom"><a href="./index.html">Mở web bán hàng</a><button id="logout">Đăng xuất</button></div>
+  <div class="side-bottom"><a href="./index.html">Mở web bán hàng</a><button id="change-password" type="button">Đổi mật khẩu</button><button id="logout">Đăng xuất</button></div>
  </aside>
  <main>
   <header class="topbar"><strong id="page-title">Tổng quan</strong><div class="top-actions"><span id="admin-label">Đang xác minh quyền Admin…</span><button type="button" class="theme-btn" id="theme-toggle-app">☀️ Sáng</button></div></header>
@@ -116,6 +116,28 @@ $('#login-form').addEventListener('submit',async e=>{
  }catch(error){session=null;errorBox.textContent=error.message||'Đăng nhập không thành công.';}
  finally{button.disabled=false;button.textContent='Đăng nhập';}
 });
+
+function openChangePassword(){
+ modal('Đổi mật khẩu Admin','<form id="change-password-form" class="form"><label>Mật khẩu mới<input class="field" name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="Ít nhất 8 ký tự"></label><label>Nhập lại mật khẩu mới<input class="field" name="confirm" type="password" minlength="8" autocomplete="new-password" required placeholder="Nhập lại mật khẩu mới"></label><p class="hint">Mật khẩu mới sẽ áp dụng cho tài khoản Admin đang đăng nhập.</p><div class="error" id="change-password-error" role="alert"></div><div class="form-actions"><button class="btn light" type="button" id="cancel-password">Hủy</button><button class="btn" id="save-password" type="submit">Lưu mật khẩu</button></div></form>');
+ $('#cancel-password').onclick=closeModal;
+ $('#change-password-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const form=e.currentTarget,password=form.elements.password.value,confirm=form.elements.confirm.value,button=$('#save-password'),error=$('#change-password-error');
+  error.textContent='';
+  if(password.length<8){error.textContent='Mật khẩu phải có ít nhất 8 ký tự.';return;}
+  if(password!==confirm){error.textContent='Hai mật khẩu không khớp.';return;}
+  button.disabled=true;button.textContent='Đang cập nhật…';
+  try{
+   await refreshSession();
+   if(!session?.access_token)throw Error('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+   const response=await fetch(SB+'/auth/v1/user',{method:'PUT',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({password})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw Error(data.msg||data.message||data.error_description||data.error||'Không đổi được mật khẩu. Vui lòng thử lại.');
+   closeModal();notify('Đổi mật khẩu Admin thành công.');
+  }catch(error){error.textContent=error.message||'Không đổi được mật khẩu.';button.disabled=false;button.textContent='Lưu mật khẩu';}
+ });
+}
+$('#change-password').addEventListener('click',openChangePassword);
 $('#logout').addEventListener('click',()=>{saveSession(null);showLogin('Bạn đã đăng xuất.');});
 document.getElementById('theme-toggle-login').addEventListener('click',toggleTheme);document.getElementById('theme-toggle-app').addEventListener('click',toggleTheme);
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>openView(button.dataset.view)));
