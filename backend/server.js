@@ -178,44 +178,16 @@ app.post('/deposit', requireUser, json, asyncRoute(async (req, res) => {
   if (!Number.isSafeInteger(amount) || amount < 2000 || amount > 50000000) {
     return res.status(400).json({ success: false, message: 'Số tiền nạp phải từ 2.000đ đến 50.000.000đ.' });
   }
-  // Keep one permanent transfer code for each customer + exact deposit amount.
-  // The database unique constraint makes concurrent requests safe.
-  let transferCode;
-  const { data: savedCode, error: savedCodeError } = await supabase
-    .from('user_deposit_codes').select('transfer_code')
-    .eq('user_id', req.user.id).eq('amount', amount).maybeSingle();
-  if (savedCodeError) throw savedCodeError;
-  if (savedCode?.transfer_code) {
-    transferCode = savedCode.transfer_code;
-  } else {
-    const generatedCode = 'QP' + crypto.randomBytes(8).toString('hex').toUpperCase();
-    const { error: insertCodeError } = await supabase.from('user_deposit_codes').insert({
-      user_id: req.user.id, amount, transfer_code: generatedCode
-    });
-    if (insertCodeError && insertCodeError.code !== '23505') throw insertCodeError;
-    const { data: confirmedCode, error: confirmedCodeError } = await supabase
-      .from('user_deposit_codes').select('transfer_code')
-      .eq('user_id', req.user.id).eq('amount', amount).single();
-    if (confirmedCodeError) throw confirmedCodeError;
-    transferCode = confirmedCode.transfer_code;
-  }
-  if (!transferCode) throw new Error('Không lấy được mã nạp riêng cho tài khoản và số tiền.');
-
-  // Reuse an existing pending order for the same user, amount, and permanent transfer code.
-  // This makes repeated submit requests idempotent instead of creating duplicate 2,000đ orders.
-  const { data: existingOrder, error: existingOrderError } = await supabase.from('deposit_orders')
+  // Reuse a pending order; a new order after payment always gets a fresh transfer code.
+  const { data: pendingOrder, error: pendingError } = await supabase.from('deposit_orders')
     .select('id,amount,transfer_code,status')
-    .eq('user_id', req.user.id)
-    .eq('amount', amount)
-    .eq('transfer_code', transferCode)
-    .eq('status', 'pending')
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (existingOrderError) throw existingOrderError;
+    .eq('user_id', req.user.id).eq('amount', amount).eq('status', 'pending')
+    .order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (pendingError) throw pendingError;
 
-  let data = existingOrder;
+  let data = pendingOrder;
   if (!data) {
+    const transferCode = 'QP' + crypto.randomBytes(8).toString('hex').toUpperCase();
     const { data: createdOrder, error } = await supabase.from('deposit_orders').insert({
       user_id: req.user.id, amount, transfer_code: transferCode
     }).select('id,amount,transfer_code,status').single();
@@ -223,17 +195,16 @@ app.post('/deposit', requireUser, json, asyncRoute(async (req, res) => {
     if (createdOrder) {
       data = createdOrder;
     } else {
-      // Another concurrent request created the one allowed pending order.
-      const { data: racedOrder, error: racedOrderError } = await supabase.from('deposit_orders')
+      const { data: racedOrder, error: racedError } = await supabase.from('deposit_orders')
         .select('id,amount,transfer_code,status')
-        .eq('user_id', req.user.id).eq('amount', amount)
-        .eq('transfer_code', transferCode).eq('status', 'pending')
+        .eq('user_id', req.user.id).eq('amount', amount).eq('status', 'pending')
         .order('created_at', { ascending: false }).limit(1).maybeSingle();
-      if (racedOrderError) throw racedOrderError;
+      if (racedError) throw racedError;
       if (!racedOrder) throw new Error('Không thể xác nhận đơn nạp đang chờ sau yêu cầu đồng thời.');
       data = racedOrder;
     }
   }
+  const transferCode = data.transfer_code;
   const account = process.env.SEPAY_ACCOUNT_NUMBER || '';
   const bank = process.env.SEPAY_BANK_CODE || '';
   const accountName = process.env.SEPAY_ACCOUNT_NAME || '';
